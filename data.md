@@ -144,7 +144,7 @@
 
 * [lwouis/alt-tab-macos](https://github.com/lwouis/alt-tab-macos) - Windows alt-tab on macOS
 
-* [himomohi/AirTranslate](https://github.com/himomohi/AirTranslate) - AirTranslate macOS app
+* [himomohi/AirTranslate](https://github.com/himomohi/AirTranslate) - Open-source live captions and translation for any audio playing on your Mac.
 
 * [jordanbaird/Ice](https://github.com/jordanbaird/Ice) - Powerful menu bar manager for macOS
 
