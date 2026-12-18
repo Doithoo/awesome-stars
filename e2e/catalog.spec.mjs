@@ -772,8 +772,10 @@ test('browse previews, read safely, then explore a tag without leaving the catal
   await expect(page.locator('#detailPosition')).toHaveText('2 / 2');
   await dialog.locator('.repository-topic').click();
   await expect(page).toHaveURL(/tag=clipboard/);
-  await expect(page.locator('.repository-name')).toHaveText('fixture/project-02');
-  await expect(page.locator('.repository-title')).toHaveClass(/seen/);
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#detailBody')).toBeEmpty();
+  await expect(page.locator('#repositoryGrid .repository-name')).toHaveText('fixture/project-02');
+  await expect(page.locator('#repositoryGrid .repository-title')).toHaveClass(/seen/);
 });
 
 test('undo, reading notes, private collections and export survive a fresh visit', async ({ page }) => {
