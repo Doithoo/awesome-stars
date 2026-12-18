@@ -107,6 +107,10 @@ class FakeElement {
     return candidate === this || candidate?.container === this;
   }
 
+  querySelector(selector) {
+    return selector === 'button' ? new FakeElement('button') : null;
+  }
+
   querySelectorAll() {
     return this.queryResults ?? [];
   }
@@ -118,6 +122,8 @@ class FakeElement {
 
 function createControllerDocument() {
   const ids = [
+    'libraryBar', 'studyFilter', 'libraryTitle', 'showCollections', 'collectionsPanel', 'shelves',
+  'exportLibrary', 'newShelf', 'feedback', 'suggestions', 'detailPosition', 'previousProject', 'nextProject', 'resultHint',
     'collectionStats',
     'searchInput',
     'catalog',
@@ -1403,15 +1409,11 @@ test('safe DOM view enforces URL policy inside link and image sinks', async () =
   assert.doesNotMatch(source, /\bsafeHttpsUrl\b/);
 });
 
-test('topic links use their visible topic text as the accessible name', async () => {
+test('topic buttons expose their visible names and keep navigation within the catalog', async () => {
   const source = await readFile(viewPath, 'utf8');
-
-  assert.match(
-    source,
-    /secureExternalLink\(\s*['"]repository-topic['"]\s*,\s*`https:\/\/github\.com\/topics\/\$\{encodeURIComponent\(topic\)\}`\s*,\s*\{\s*githubOnly\s*:\s*true\s*,?\s*\}\s*,?\s*\)/,
-  );
-  assert.match(source, /link\.textContent\s*=\s*topic/);
-  assert.doesNotMatch(source, /Browse this topic on GitHub/);
+  assert.match(source, /className: 'repository-topic', text: topic/);
+  assert.match(source, /'data-tag': topic/);
+  assert.doesNotMatch(source, /github\.com\/topics\//);
 });
 
 test('repository cards expose each repository name as an article heading', async () => {
@@ -1535,10 +1537,6 @@ test('safe DOM view builds trusted structure without HTML string sinks', async (
   assert.match(source, /document\.createElement\(/);
   assert.match(source, /document\.createDocumentFragment\(/);
   assert.match(source, /\.replaceChildren\(/);
-  assert.match(
-    source,
-    /https:\/\/github\.com\/topics\/\$\{encodeURIComponent\(topic\)\}/,
-  );
   assert.match(source, /setAttribute\(\s*['"]target['"]\s*,\s*['"]_blank['"]\s*\)/);
   assert.match(
     source,

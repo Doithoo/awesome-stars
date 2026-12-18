@@ -356,7 +356,7 @@ test('responsive boundaries avoid overflow and preserve toolbar behavior', async
 
   await page.setViewportSize({ width: 760, height: 900 });
   const mobilePosition = await page.locator('.toolbar').evaluate((node) => getComputedStyle(node).position);
-  expect(mobilePosition).toBe('static');
+  expect(mobilePosition).toBe('sticky');
   await assertNoOverflow();
 });
 
@@ -510,8 +510,8 @@ test('both layouts expose full details, secure topic links and keyboard dismissa
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('.repository-description')).toHaveText(description);
     await expect(dialog.locator('.repository-topic')).toHaveText(topics);
-    await expect(dialog.locator('.visit-link')).toHaveAttribute('href', 'https://github.com/fixture/project-1');
-    await expect(dialog.locator('.visit-link')).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(dialog.locator('.source-link')).toHaveAttribute('href', 'https://github.com/fixture/project-1');
+    await expect(dialog.locator('.source-link')).toHaveAttribute('rel', 'noopener noreferrer');
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(details).toBeFocused();
@@ -677,7 +677,7 @@ test('resume restores only catalog parameters and explicit links take priority',
   await expect(page.locator('#resumePage')).toBeHidden();
   await expect(page.locator('.repository-card')).toHaveCount(10);
   await page.goto('/');
-  await expect(page.locator('#resumePage')).toHaveText('Resume page 2 →');
+  await expect(page.locator('#resumePage')).toHaveText('Resume ' + expected[0].split('/')[1] + ' →');
   await page.locator('#resumePage').click();
   await expect(page.locator('#progressCount')).toHaveText('Showing 25–48 of 60');
   expect(await repositoryNames(page)).toEqual(expected);
@@ -722,4 +722,115 @@ test('bookmark removal shrinks the last page and invalid links normalize safely'
   await page.goto('/?page=2.5');
   await expect(page.locator('#pageSelect')).toHaveValue('1');
   await expect(page).not.toHaveURL(/page=/);
+});
+
+test('bilingual search, suggestions, recent queries and relaxed language filters work together', async ({ page }) => {
+  await mockData(page, [repository(0, { topics: ['clipboard'] }), repository(1, { topics: ['music'] })]);
+  await page.goto('/');
+  const input = page.locator('#searchInput');
+  await input.fill('剪贴板');
+  await expect(page.locator('.repository-card')).toHaveCount(1);
+  await expect(page.locator('#suggestions')).toContainText('fixture/project-01');
+  await input.press('Enter');
+  await page.locator('#clearQuery').click();
+  await expect(page.locator('#suggestions')).toContainText('剪贴板');
+  await input.fill('clipbaord');
+  await expect(page.locator('#resultHint')).toHaveText('Close matches');
+  await input.press('Enter');
+  await page.locator('#languageFilter').selectOption('JavaScript');
+  await page.getByRole('button', { name: /Search all languages/ }).click();
+  await expect(input).toHaveValue('clipbaord');
+  await expect(page.locator('.repository-name')).toHaveText('fixture/project-01');
+  await input.fill('project-0');
+  await expect(page.locator('#suggestions')).toBeVisible();
+  await input.press('ArrowDown');
+  await input.press('Enter');
+  await expect(input).toHaveValue('fixture/project-01');
+});
+
+test('browse previews, read safely, then explore a tag without leaving the catalog', async ({ page }) => {
+  await mockData(page, [repository(0, { full_name: 'shadcn-labs/mdxcn', topics: ['mdx'] }),
+    repository(1, { topics: ['clipboard'] })]);
+  await page.route('https://api.github.com/repos/**', route => route.fulfill({
+    body: '# Usage\n\nExample\n\n<script>throw 1</script>\n\n```html\n<img src=x>\n```',
+  }));
+  await page.goto('/');
+  await page.locator('.open-details').first().click();
+  const dialog = page.locator('#details');
+  const img = dialog.locator('.preview img');
+  await expect(img).toHaveClass(/loaded/);
+  const before = await img.getAttribute('src');
+  await dialog.getByRole('button', { name: 'Preview 2' }).click();
+  await expect(img).not.toHaveAttribute('src', before);
+  await expect(dialog.locator('.intro')).toContainText('图表');
+  await dialog.locator('.reader summary').click();
+  await expect(dialog.locator('.reader h4')).toHaveText('Usage');
+  await expect(dialog.locator('.reader img, .reader script')).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#detailPosition')).toHaveText('2 / 2');
+  await dialog.locator('.repository-topic').click();
+  await expect(page).toHaveURL(/tag=clipboard/);
+  await expect(page.locator('.repository-name')).toHaveText('fixture/project-02');
+  await expect(page.locator('.repository-title')).toHaveClass(/seen/);
+});
+
+test('undo, reading notes, private collections and export survive a fresh visit', async ({ page }) => {
+  await mockData(page, fixture(4));
+  await page.goto('/');
+  const save = page.locator('#repositoryGrid .save-button').first();
+  await save.click();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(save).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('.open-details').first().click();
+  await page.locator('#details .save-button').click();
+  await page.getByLabel('Learning status').selectOption('Studying');
+  await page.getByLabel('Private note').fill('研究动效');
+  await page.locator('.add-to summary').click();
+  await page.locator('.add-to form input').fill('Material');
+  await page.getByText('Create & add').click();
+  await page.getByLabel('Reason for Material').fill('Curated reason');
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await page.locator('#showCollections').click();
+  await page.locator('.shelf').filter({ hasText: 'Material' }).locator('button').first().click();
+  await expect(page.locator('.repository-description')).toHaveText('Curated reason');
+  await page.locator('#bookmarks').click();
+  await page.locator('#studyFilter').selectOption('Studying');
+  await expect(page.locator('.repository-description')).toHaveText('研究动效');
+  expect(page.url()).not.toContain(encodeURIComponent('研究动效'));
+  const download = page.waitForEvent('download');
+  await page.locator('#exportLibrary').click();
+  const data = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  expect(data.notes[0].text).toBe('研究动效');
+  expect(data.collections[0].entries[0]).toEqual(['fixture/project-01', 'Curated reason']);
+});
+
+test('resume relocates the last open project after a new star changes page boundaries', async ({ page }) => {
+  const rows = fixture(50).Fixture;
+  await page.route('**/data.json', route => route.fulfill({ json: rows }));
+  await page.goto('/');
+  await page.locator('.open-details').last().click();
+  await page.keyboard.press('Escape');
+  rows.unshift(repository(100));
+  await page.goto('/');
+  await expect(page.locator('#resumePage')).toContainText('project-24');
+  await page.locator('#resumePage').click();
+  await expect(page.locator('.resumed .repository-name')).toHaveText('fixture/project-24');
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.locator('.resumed')).toBeInViewport();
+});
+
+test('built-in editions open via shared links and the mobile toolbar follows scroll direction', async ({ page }) => {
+  await mockData(page, [repository(0, { full_name: 'shadcn-labs/mdxcn' }), ...fixture(35).Fixture.slice(1)]);
+  await page.goto('/?collection=interfaces');
+  await expect(page.locator('#libraryTitle')).toHaveText('Beautiful Interfaces');
+  await expect(page.locator('.repository-card')).toHaveCount(1);
+  await page.locator('#resetFilters').click();
+  await expect(page.locator('.repository-card')).toHaveCount(24);
+  if (page.viewportSize().width < 760) {
+    await page.evaluate(() => window.scrollTo(0, 1300));
+    await expect(page.locator('.toolbar')).toHaveClass(/tucked/);
+    await page.evaluate(() => window.scrollBy(0, -120));
+    await expect(page.locator('.toolbar')).not.toHaveClass(/tucked/);
+  }
 });

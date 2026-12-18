@@ -1,11 +1,14 @@
-import { collections, groupsFor, relatedProjects } from './lib/discovery.mjs?v=b0786c535f50';
+import { Library } from './lib/library.mjs?v=37a7351a6e55';
+import { bindSearch, bindScrolling, rememberPosition, restorePosition, suggestRelaxation } from './lib/browse.mjs?v=0bf0eabd0c94';
+import { findMatches } from './lib/search.mjs?v=3dd61950a10c';
+import { collections, groupsFor, relatedProjects } from './lib/discovery.mjs?v=3c574993bb73';
 import {
   filterRepositories,
   getLanguageCounts,
   normalizeRepositories,
   paginateRepositories,
   sortRepositories,
-} from './lib/catalog.mjs?v=7ac79b4e595f';
+} from './lib/catalog.mjs?v=22c5d4be5cab';
 import {
   createRepositoryCard,
   renderEmpty,
@@ -16,7 +19,7 @@ import {
   renderRepositoryGrid,
   renderSummary,
   renderPagination,
-} from './lib/view.mjs?v=46ee077a3908';
+} from './lib/view.mjs?v=7beb3eefc22e';
 
 const SEARCH_DEBOUNCE_MS = 175;
 const LOAD_TIMEOUT_MS = 10_000;
@@ -35,6 +38,8 @@ const DEFAULT_VIEW = {
   renderPagination,
 };
 const REQUIRED_ELEMENT_IDS = [
+  'libraryBar', 'studyFilter', 'libraryTitle', 'showCollections', 'collectionsPanel', 'shelves',
+  'exportLibrary', 'newShelf', 'feedback', 'suggestions', 'detailPosition', 'previousProject', 'nextProject', 'resultHint',
   'collectionStats',
   'searchInput',
   'catalog',
@@ -66,6 +71,8 @@ export class CatalogApp {
       status: 'loading',
       error: null,
     };
+    this.library = new Library(this);
+    this.tag = '';
     this.pageCount = 0;
     this.resumeActive = false;
     this.topic = '';
@@ -85,7 +92,10 @@ export class CatalogApp {
     }
 
     this.cacheElements();
+    this.library.bind();
     this.restorePreferences();
+    this.search = bindSearch(this);
+    bindScrolling(this);
     this.bindEvents();
     this.bindLibraryControls();
     this.initialized = true;
@@ -106,6 +116,9 @@ export class CatalogApp {
     const { searchInput, sortSelect } = this.elements;
     const browser = this.document.defaultView;
     const params = new URLSearchParams(browser.location.search);
+    this.library.active = this.library.shelves.find(s => s.id === params.get('collection')) ?? null;
+    this.tag = params.get('tag') || '';
+    this.anchor = Number(params.get('at'));
     const page = params.get('page');
     this.state.page = /^\d+$/.test(page) ? Number(page) : 1;
     if (this.state.page > 1) this.resumeActive = true;
@@ -114,7 +127,8 @@ export class CatalogApp {
     this.state.language = params.get('lang') || '';
     this.state.sort = [...sortSelect.options].find(option => option.value === params.get('sort'))?.value
       ?? 'recently-starred';
-    this.savedOnly = params.get('bookmarks') === '1';
+    this.savedOnly = params.get('bookmarks') === '1' && !this.library.active;
+    this.library.stage = this.savedOnly && ['To read', 'Studying', 'Reviewed'].includes(params.get('stage')) ? params.get('stage') : '';
     searchInput.value = this.state.query;
     sortSelect.value = this.state.sort;
   }
@@ -134,7 +148,7 @@ export class CatalogApp {
       if (saved && !browser.location.search) {
         const params = new URLSearchParams(saved);
         const page = Number(params.get('page'));
-        if (Number.isSafeInteger(page) && page > 1) {
+        if ((Number.isSafeInteger(page) && page > 1) || params.has('at')) {
           resumePage.setAttribute('href', '?' + params);
           resumePage.textContent = 'Resume page ' + page + ' →';
           resumePage.hidden = false;
@@ -158,11 +172,13 @@ export class CatalogApp {
     const url = new URL(browser.location.href);
     if (push && url.hash === '#catalog') url.hash = '';
     const { query, language, sort } = this.state;
-    const filters = {
+    const filters = this.filters = {
+      collection: this.library.active?.id || '', stage: this.savedOnly ? this.library.stage : '', tag: this.tag,
       q: query, topic: this.topic, lang: language, sort: sort === 'recently-starred' ? '' : sort,
       bookmarks: this.savedOnly ? '1' : '',
       page: this.state.page > 1 ? String(this.state.page) : '',
     };
+    url.searchParams.delete('at');
     for (const [key, value] of Object.entries(filters)) {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
@@ -173,8 +189,14 @@ export class CatalogApp {
     }
     this.lastSearch = url.search;
     // Only remember catalog fields, never unrelated URL parameters.
+    const listing = JSON.stringify(filters);
+    if (listing === this.lastListing) return;
+    this.lastListing = listing;
+    this.positionLocked = false;
     if (filters.page) {
       const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+      const first = this.results.visible[0];
+      if (first) params.set('at', String(first.id));
       this.persist('resume', params.toString());
     } else if (push || this.resumeActive) {
       this.persist('resume', '');
@@ -205,6 +227,14 @@ export class CatalogApp {
         this.persist('layout', ui.repositoryGrid.dataset.layout);
       });
     }
+    ui.searchInput.addEventListener('compositionstart', () => {
+      this.clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+    });
+    ui.searchInput.addEventListener('compositionend', () => {
+      this.refreshResults();
+      this.search.draw();
+    });
     ui.clearQuery.addEventListener('click', () => {
       ui.searchInput.value = '';
       this.state.query = '';
@@ -220,6 +250,8 @@ export class CatalogApp {
       this.refreshResults();
     });
     ui.explore.addEventListener('click', () => {
+      this.library.active = null;
+      this.library.stage = '';
       this.savedOnly = false;
       this.refreshResults();
     });
@@ -228,6 +260,8 @@ export class CatalogApp {
       if (filtered.length) this.showDetails(filtered[Math.floor(Math.random() * filtered.length)]);
     });
     ui.bookmarks.addEventListener('click', () => {
+      this.library.active = null;
+      this.library.stage = '';
       this.savedOnly = !this.savedOnly;
       this.refreshResults();
     });
@@ -235,7 +269,13 @@ export class CatalogApp {
     const onProjectClick = event => {
       const button = event.target.closest('button');
       if (!button) return;
-      if (button.dataset.save) {
+      if (button.dataset.tag) {
+        ui.details.close();
+        this.clearFilters(false);
+        this.tag = button.dataset.tag;
+        this.render(true);
+        this.scrollToResults();
+      } else if (button.dataset.save) {
         this.toggleBookmark(button);
       } else if (button.dataset.detail) {
         const repo = this.state.repositories.find(item => item.id === Number(button.dataset.detail));
@@ -248,11 +288,14 @@ export class CatalogApp {
       this.trail.pop();
       this.renderDetails();
     });
+    ui.previousProject.onclick = () => this.step(-1);
+    ui.nextProject.onclick = () => this.step(1);
     ui.closeDetails.addEventListener('click', () => ui.details.close());
     ui.details.addEventListener('click', event => {
       if (event.target === ui.details) ui.details.close();
     });
     ui.details.addEventListener('close', () => {
+      if (ui.details.contains(ui.feedback)) this.document.body.append(ui.feedback);
       ui.detailBody.replaceChildren();
       this.trail = [];
       if (this.savedOnly && this.document.activeElement === this.document.body) ui.bookmarks.focus();
@@ -265,8 +308,15 @@ export class CatalogApp {
     this.document.defaultView.addEventListener('resize', resize);
     resize();
     this.document.addEventListener('keydown', event => {
-      if (ui.details.open || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (ui.collectionsPanel.open || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.defaultPrevented || event.shiftKey || event.target.closest('input, select, textarea, [contenteditable]')) return;
+      if (ui.details.open) {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          this.step(event.key === 'ArrowLeft' ? -1 : 1);
+        }
+        return;
+      }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         const page = this.state.page + (event.key === 'ArrowLeft' ? -1 : 1);
         if (this.goToPage(page)) event.preventDefault();
@@ -278,6 +328,23 @@ export class CatalogApp {
     });
   }
 
+  updateStepControls(repo) {
+    const ui = this.elements;
+    const list = this.results.sorted;
+    const index = list.indexOf(repo);
+    ui.detailPosition.textContent = index === -1 ? 'Outside results' : (index + 1) + ' / ' + list.length;
+    ui.previousProject.disabled = index <= 0;
+    ui.nextProject.disabled = index < 0 || index >= list.length - 1;
+  }
+
+  step(offset) {
+    const repo = this.trail.at(-1);
+    const index = this.results.sorted.indexOf(repo);
+    if (index === -1 || !this.results.sorted[index + offset]) return;
+    this.trail[this.trail.length - 1] = this.results.sorted[index + offset];
+    this.renderDetails();
+  }
+
   showDetails(repo) {
     this.trail.push(repo);
     this.renderDetails();
@@ -287,18 +354,44 @@ export class CatalogApp {
     const ui = this.elements;
     const repo = this.trail.at(-1);
     ui.backDetails.hidden = this.trail.length < 2;
+    const list = this.results.sorted;
+    this.updateStepControls(repo);
+    this.library.mark(repo);
+    rememberPosition(this, repo);
+    const related = relatedProjects(repo, this.state.repositories);
     ui.detailBody.replaceChildren(this.view.createRepositoryCard(repo, {
       detail: true,
       saved: this.bookmarks.has(repo.id),
-      related: relatedProjects(repo, this.state.repositories),
+      related,
     }));
+    const reason = this.library.active?.entries.get(repo.fullName);
+    if (reason) {
+      const annotation = this.document.createElement('p');
+      annotation.className = 'curator';
+      annotation.textContent = reason;
+      ui.detailBody.querySelector('header').after(annotation);
+    }
+    this.library.editor(repo);
+    const options = this.document.createElement('div');
+    options.className = 'discovery-actions';
+    const action = (label, choices) => {
+      if (!choices.length) return;
+      const button = this.document.createElement('button');
+      button.textContent = label;
+      button.onclick = () => this.showDetails(choices[Math.floor(Math.random() * choices.length)]);
+      options.append(button);
+    };
+    action('More like this', related.map(r => r.item).filter(item => !this.trail.includes(item)));
+    const others = list.filter(item => !this.trail.includes(item));
+    const different = others.filter(item => !groupsFor(repo).some(id => groupsFor(item).includes(id)));
+    action('Surprise me again', different.length ? different : others);
+    ui.detailBody.firstElementChild.append(options);
     if (!ui.details.open) ui.details.showModal();
     else ui.closeDetails.focus({ preventScroll: true });
     ui.details.scrollTop = 0;
   }
 
-  toggleBookmark(button) {
-    const id = Number(button.dataset.save);
+  toggleBookmark(button, id = Number(button.dataset.save), notify = true) {
     const saved = !this.bookmarks.has(id);
     if (saved) this.bookmarks.add(id);
     else this.bookmarks.delete(id);
@@ -307,6 +400,12 @@ export class CatalogApp {
       target.setAttribute('aria-pressed', String(saved));
     }
     this.updateBookmarkCount();
+    if (notify) {
+      const project = saved && this.state.repositories.find(r => r.id === id);
+      this.library.feedback(saved ? 'Bookmarked' : 'Bookmark removed',
+        () => this.toggleBookmark(button, id, false), project);
+    }
+    if (this.trail.at(-1)?.id === id) this.library.noteEditor(this.trail.at(-1));
     if (this.savedOnly) {
       const grid = this.elements.repositoryGrid;
       const index = [...grid.querySelectorAll('[data-save]')].indexOf(button);
@@ -323,7 +422,7 @@ export class CatalogApp {
     savedCount.textContent = String(count);
     savedCount.hidden = count === 0;
     bookmarks.setAttribute('aria-pressed', String(this.savedOnly));
-    this.elements.explore.setAttribute('aria-pressed', String(!this.savedOnly));
+    this.elements.explore.setAttribute('aria-pressed', String(!this.savedOnly && !this.library.active));
   }
 
   refreshResults() {
@@ -339,12 +438,18 @@ export class CatalogApp {
     this.elements.searchInput.addEventListener('input', (event) => {
       const query = event.currentTarget.value.trim();
       this.state.query = query;
+      this.search.close();
       this.elements.clearQuery.hidden = !event.currentTarget.value;
       this.state.page = 1;
       this.clearTimeout(this.searchTimer);
+      if (event.isComposing) {
+        this.searchTimer = null;
+        return;
+      }
       this.searchTimer = this.setTimeout(() => {
         this.searchTimer = null;
         this.render();
+        this.search.draw();
       }, SEARCH_DEBOUNCE_MS);
     });
 
@@ -451,6 +556,7 @@ export class CatalogApp {
       this.renderCollectionControls();
       this.render();
       if (this.state.page > 1) this.scrollToResults();
+      restorePosition(this);
     } catch (error) {
       if (!this.isCurrentRequest(generation, controller)) {
         return;
@@ -492,6 +598,7 @@ export class CatalogApp {
     for (const repo of this.state.repositories) {
       for (const id of groupsFor(repo)) totals[id] = (totals[id] || 0) + 1;
     }
+    if (!this.state.repositories.some(repo => repo.topics.includes(this.tag))) this.tag = '';
     if (!Object.hasOwn(totals, this.topic)) this.topic = '';
     this.view.renderQuickFilters(this.elements.quickFilters, this.elements.topicFilter, totals);
 
@@ -503,14 +610,15 @@ export class CatalogApp {
 
   getDerivedRepositories() {
     const collection = this.state.repositories.filter(repo =>
-      (!this.savedOnly || this.bookmarks.has(repo.id)) && (!this.topic || groupsFor(repo).includes(this.topic)));
-    const filtered = filterRepositories(collection, {
-      query: this.state.query,
-      language: this.state.language,
-    });
+      (!this.savedOnly || this.bookmarks.has(repo.id) && (!this.library.stage || this.library.notes.get(repo.id)?.status === this.library.stage))
+      && (!this.library.active || this.library.active.entries.has(repo.fullName))
+      && (!this.tag || repo.topics.includes(this.tag))
+      && (!this.topic || groupsFor(repo).includes(this.topic)));
+    const pool = filterRepositories(collection, { language: this.state.language });
+    const { items: filtered, fuzzy } = findMatches(pool, { query: this.state.query });
     const sorted = sortRepositories(filtered, this.state.sort);
     const page = paginateRepositories(sorted, this.state.page);
-    return { filtered, sorted, ...page };
+    return { filtered, sorted, pool, fuzzy, ...page };
   }
 
   render(push = false) {
@@ -531,7 +639,7 @@ export class CatalogApp {
     ui.sortLabel.textContent = ui.sortSelect.selectedOptions[0].textContent;
     ui.sortSelect.title = ui.sortLabel.textContent;
 
-    const derived = this.getDerivedRepositories();
+    const derived = this.results = this.getDerivedRepositories();
     this.state.page = derived.page;
     this.pageCount = derived.pageCount;
     this.syncUrl(push);
@@ -540,7 +648,13 @@ export class CatalogApp {
     }
     ui.discover.disabled = !derived.filtered.length;
     this.view.renderRepositoryGrid(this.elements.repositoryGrid, derived.visible, this.bookmarks);
+    this.library.controls(derived.visible);
+    if (ui.details.open && this.trail.length) this.updateStepControls(this.trail.at(-1));
     this.finishResultsRender(derived);
+    ui.resultHint.textContent = [this.tag && '#' + this.tag, derived.fuzzy && 'Close matches',
+      derived.pageCount > 1 && derived.page > 1 && 'Page ' + derived.page + ' of ' + derived.pageCount].filter(Boolean).join(' · ');
+    ui.resultHint.hidden = !ui.resultHint.textContent;
+    if (!derived.filtered.length) suggestRelaxation(this);
   }
 
   finishResultsRender(results) {
@@ -550,7 +664,7 @@ export class CatalogApp {
       filteredCount: filtered.length,
       totalCount: this.state.repositories.length,
     });
-    const active = Boolean(this.topic || this.state.query || this.state.language || this.savedOnly);
+    const active = Boolean(this.library.active || this.tag || this.topic || this.state.query || this.state.language || this.savedOnly);
     this.elements.resultSummary.className = active || page > 1 ? '' : 'sr-only';
     this.elements.resetFilters.hidden = !active;
     this.elements.pagination.hidden = pageCount < 2;
@@ -584,7 +698,10 @@ export class CatalogApp {
     grid.parentElement.scrollIntoView({ block: 'start' });
   }
 
-  clearFilters() {
+  clearFilters(render = true) {
+    this.library.active = null;
+    this.library.stage = '';
+    this.tag = '';
     this.clearTimeout(this.searchTimer);
     this.searchTimer = null;
     this.savedOnly = false;
@@ -594,6 +711,7 @@ export class CatalogApp {
     this.state.page = 1;
     this.elements.searchInput.value = '';
     this.elements.languageFilter.value = '';
+    if (!render) return;
     this.render();
     this.elements.searchInput.focus();
   }

@@ -19,7 +19,7 @@ test('related projects prioritize actual shared topics and explain broader match
     project(5, ['sql', 'sqlite']), project(6, ['data-analysis'])];
   const recommendations = relatedProjects(source, items);
   assert.deepEqual(recommendations.map(({ item, reason }) => [item.id, reason]),
-    [[5, 'sql'], [4, 'sqlite'], [3, 'Data']]);
+    [[5, 'sql · sqlite'], [4, 'sqlite'], [3, 'SQL databases']]);
   assert.deepEqual(relatedProjects(items[1], items), []);
   assert.deepEqual(items.map(item => item.id), [1, 2, 3, 4, 5, 6]);
 });
@@ -29,4 +29,13 @@ test('cover choice stays stable after sorting and reserves custom marks for thei
   assert.equal(coverFor(item), coverFor({ ...item, sourceIndex: 0 }));
   assert.equal(coverFor({ ...item, fullName: 'tursodatabase/turso' }), 'terrain bull');
   assert.doesNotMatch(coverFor(item), /bull|cloud/);
+});
+
+test('generic tags cannot fill the recommendation list', () => {
+  const current = project(1, ['free', 'open-source', 'react', 'ui-components']);
+  const unrelated = project(2, ['free', 'open-source', 'react']);
+  const match = project(3, ['ui-components']);
+  const results = relatedProjects(current, [current, unrelated, match]);
+  assert.deepEqual(results.map(r => r.item.id), [3]);
+  assert.equal(results[0].reason, 'ui-components');
 });

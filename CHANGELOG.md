@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reduced payload by removing legacy effects and duplicate implementations.
 
 ### Added
+- Added project screenshots, motion previews, bilingual search, reading notes and curated collections.
+- Added in-place README excerpts, project navigation, local topic filters, and resume by repository ID.
 - Added topic collections, random discovery within filters, related projects, and direct README links.
 - Added local bookmarks, saved layout and theme preferences, and links that restore filters.
 - Added keyboard search, full repository details, and fallback initials for missing avatars.

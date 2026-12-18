@@ -11,13 +11,12 @@ Browse Doithoo's GitHub stars in a responsive three-column grid or a compact lis
 ## Features
 
 - Browse 24 projects per page. Use the arrow buttons, the left and right arrow keys or the numbered pages. Select an ellipsis on desktop or tap the page indicator on mobile to jump. Changing filters or sorting starts at page 1.
-- Share the current page with its URL. After visiting a later page, open the home page and choose **Resume** to return to the saved page and filters on this device. New stars can shift projects between pages.
-- Press `/` to search names, descriptions, topics, owners and languages. Separate terms with spaces to require all of them.
-- Explore by purpose, then narrow by language. The six collections use keywords in names, descriptions and GitHub topics. They can overlap or miss projects. All repositories remain searchable. Copy the URL to restore these filters, sort order and bookmark mode.
-- Click the chrome star to open a random project from all matching results. Cover art is generated from local designs and repository metadata. It does not show live project screenshots.
-- Follow related projects from the full catalog using the shared topic or collection displayed beside each suggestion. Use Back inside the dialog to retrace your steps, or open the README on GitHub.
-- Follow a repository name to GitHub or select the card body for a complete description and all topics. Press `Esc` to dismiss the details.
-- Bookmark repositories for later. Bookmarks, layout and theme stay in this browser and do not change your GitHub stars. Shared links exclude bookmarked IDs. If storage is disabled, preferences last until reload.
+- Choose **Resume** on the home page to return to the last project and its filters. The project ID survives page shifts when new stars arrive. Older bookmarks with only a page number still work.
+- Press `/` to search descriptions, names, owners, topics and languages. Combine Chinese and English terms with spaces. Exact and synonym matches take priority over typo correction. Use the arrow keys and Enter to choose a suggestion. Focus the empty search field to clear recent searches.
+- Use six overlapping keyword filters to narrow the catalog. **Collections** also has six curated reading lists and supports custom private collections. Open a project and expand **Add to collection** to include a short reason.
+- Select the metallic star for a random matching project. Open the card for details, use left and right arrows to browse, and press `Esc` to return. Tags explore this catalog. Related projects use shared topics, use cases and curated lists.
+- Project previews include selected site thumbnails, motion clips, CLI examples and local artwork. Website images are snapshots. Open **Live Preview** for the current project site. **Read README** requests the public README directly from GitHub and shows a text excerpt with a link to the full file.
+- Bookmarks support private notes and reading status. **Export backup** saves bookmarks, notes and personal collections as JSON. Removing a bookmark retains its note for later use. These data, recent searches, viewed projects and preferences stay in this browser. Clearing site storage erases them. Filter links omit note contents and bookmarked IDs.
 - Accessible loading, empty, error, and retry states.
 - Safe rendering through DOM APIs and an explicit URL policy.
 - Automated catalog generation, CI checks, and GitHub Pages delivery.
@@ -33,7 +32,11 @@ Browse Doithoo's GitHub stars in a responsive three-column grid or a compact lis
 - `scripts/update-awesome-list.mjs`: authenticated star reader and atomic generator.
 - `.github/workflows/main.yml` and `.github/workflows/static.yml`: update, test, and Pages automation.
 
-The modular frontend keeps data, state, and rendering separate. The browser receives only the static application and catalog JSON, which reduces payload and keeps untrusted repository fields out of HTML string sinks.
+The modular frontend keeps data, state, and rendering separate. README text and other untrusted fields are rendered through DOM text nodes.
+
+### Editorial assets
+
+The mappings in `lib/previews.mjs` and `lib/introductions.mjs` use repository names and are maintained separately from the star sync. Use a fresh content-based filename when replacing a thumbnail in `assets/previews/`. The project websites linked from each card are the sources of the corresponding screenshots. For RustFS the source was the site root. Designme and mdxcn also include examples from their library and documentation. Third-party screenshots, logos and interfaces remain the property of their respective creators. New repositories fall back to their GitHub description and a local cover until curated.
 
 ## Local development
 

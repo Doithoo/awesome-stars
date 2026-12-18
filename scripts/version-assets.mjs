@@ -6,8 +6,14 @@ import { readFile, writeFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
 const check = process.argv.includes('--check');
 const references = {
-  'lib/view.mjs': ['./catalog.mjs', './discovery.mjs'],
-  'app.js': ['./lib/catalog.mjs', './lib/discovery.mjs', './lib/view.mjs'],
+  'lib/discovery.mjs': ['./collections.mjs'],
+  'lib/reader.mjs': ['./previews.mjs'],
+  'lib/library.mjs': ['./collections.mjs', './previews.mjs'],
+  'lib/search.mjs': ['./introductions.mjs'],
+  'lib/catalog.mjs': ['./search.mjs'],
+  'lib/browse.mjs': ['./library.mjs', './search.mjs', './catalog.mjs'],
+  'lib/view.mjs': ['./introductions.mjs', './reader.mjs', './catalog.mjs', './discovery.mjs'],
+  'app.js': ['./lib/library.mjs', './lib/browse.mjs', './lib/search.mjs', './lib/catalog.mjs', './lib/discovery.mjs', './lib/view.mjs'],
   'styles.css': [
     'assets/geist.woff2', 'assets/star.webp', 'assets/glint.webp', 'assets/signal.webp',
     'assets/terrain.webp', 'assets/dawn.webp', 'assets/plasma.webp', 'assets/silk.webp', 'assets/mist.webp',
