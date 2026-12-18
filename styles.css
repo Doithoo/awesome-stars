@@ -760,7 +760,8 @@ body:has(#pagination:not([hidden])) .footer-links { margin-top: 0; border: none;
 
 /* Search and project navigation */
 #showCollections { gap: 6px; color: var(--muted); min-height: 40px; }
-#showCollections:hover, #showCollections[data-active="true"] { color: var(--ink); }
+#showCollections:disabled { opacity: .6; cursor: wait; }
+#showCollections:enabled:hover, #showCollections[data-active="true"] { color: var(--ink); }
 .search-input-wrap { position: relative; z-index: 5; }
 #suggestions {
   position: absolute; top: calc(100% + 10px); left: -1px; right: -1px;

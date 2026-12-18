@@ -516,6 +516,7 @@ export class CatalogApp {
 
     this.state.status = 'loading';
     this.state.error = null;
+    this.elements.showCollections.disabled = true;
     this.elements.catalog.setAttribute('aria-busy', 'true');
     this.elements.repositoryGrid.replaceChildren();
     this.elements.resultSummary.textContent = '';
@@ -557,6 +558,7 @@ export class CatalogApp {
       this.render();
       if (this.state.page > 1) this.scrollToResults();
       restorePosition(this);
+      this.elements.showCollections.disabled = false;
     } catch (error) {
       if (!this.isCurrentRequest(generation, controller)) {
         return;

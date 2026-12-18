@@ -229,6 +229,7 @@ test('loading skeleton geometry is stable and pagination stays absent', async ({
 
   await expect(page.getByText('Loading repositories...')).toBeVisible();
   await expect(page.locator('.repository-card-skeleton')).toHaveCount(6);
+  await expect(page.locator('#showCollections')).toBeDisabled();
   await expect(page.locator('#pagination')).toBeHidden();
   const loadingTop = (await page.locator('.loading-skeleton-grid').boundingBox()).y;
   const columns = await page.locator('.loading-skeleton-grid').evaluate((node) => (
@@ -239,6 +240,7 @@ test('loading skeleton geometry is stable and pagination stays absent', async ({
 
   releaseResponse();
   await expect(page.locator('.repository-card')).toHaveCount(24);
+  await expect(page.locator('#showCollections')).toBeEnabled();
   const loadedTop = (await page.locator('#repositoryGrid').boundingBox()).y;
   expect(Math.abs(loadedTop - loadingTop)).toBeLessThan(80);
 });
