@@ -290,19 +290,21 @@ test('unsafe URLs and HTML-like content remain inert', async ({ page }) => {
 });
 
 test('keyboard activation preserves focus when toggling a quick filter', async ({ page }) => {
-  await mockData(page, fixture(50));
+  const data = fixture(50);
+  data.Fixture[1].topics = ['cli'];
+  await mockData(page, data);
   await page.goto('/');
   await page.setViewportSize({ width: 1040, height: 800 });
-  const quickFilter = page.locator('.quick-filter[data-language="JavaScript"]');
+  const quickFilter = page.locator('.quick-filter[data-topic="tools"]');
   await quickFilter.focus();
   await quickFilter.press('Enter');
 
   await expect(quickFilter).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.repository-language').first()).toHaveText('JavaScript');
   expect(await page.evaluate(() => ({
-    language: document.activeElement?.dataset.language,
+    topic: document.activeElement?.dataset.topic,
     pressed: document.activeElement?.getAttribute('aria-pressed'),
-  }))).toEqual({ language: 'JavaScript', pressed: 'true' });
+  }))).toEqual({ topic: 'tools', pressed: 'true' });
 });
 
 test('responsive boundaries avoid overflow and preserve toolbar behavior', async ({ page }) => {
@@ -358,7 +360,7 @@ test('keyboard order, live updates, and reduced motion remain accessible', async
   for (const item of Object.values(accessibilityFixture).flat()) {
     item.html_url = null;
     item.homepage = null;
-    item.topics = [];
+    item.topics = item.language === 'JavaScript' ? ['cli'] : [];
     item.owner.avatar_url = null;
     item.owner.html_url = null;
   }
@@ -372,19 +374,19 @@ test('keyboard order, live updates, and reduced motion remain accessible', async
   await expect(search).toBeFocused();
   const mobile = page.viewportSize().width <= 760;
   await page.keyboard.press('Tab');
-  await expect(page.locator(mobile ? '#languageFilter' : '#allLanguages')).toBeFocused();
+  await expect(page.locator(mobile ? '#topicFilter' : '#allTopics')).toBeFocused();
 
   const summary = page.locator('#resultSummary');
   await expect(summary).toHaveAttribute('aria-live', 'polite');
   const initialSummary = await summary.textContent();
   if (mobile) {
-    await page.locator('#languageFilter').selectOption('JavaScript');
+    await page.locator('#topicFilter').selectOption('tools');
   } else {
     await page.keyboard.press('Tab');
     await expect(page.locator('.quick-filter').first()).toBeFocused();
     await page.keyboard.press('Enter');
   }
-  await expect(page.locator('.quick-filter[data-language="JavaScript"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.quick-filter[data-topic="tools"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(summary).not.toHaveText(initialSummary);
   await page.locator('#languageFilter').focus();
   await page.keyboard.press('Tab');
@@ -542,7 +544,7 @@ test('long repository names stay inside the grid and list on small screens', asy
 
 test('a returning visitor bypasses stale unversioned frontend resources', async ({ page }) => {
   const stale = [];
-  await page.route(/\/(?:styles\.css|app\.js|lib\/[^/]+\.mjs|assets\/[^/?]+\.(?:svg|png))$/, route => {
+  await page.route(/\/(?:styles\.css|app\.js|lib\/[^/]+\.mjs|assets\/[^/?]+\.(?:svg|png|webp|woff2))$/, route => {
     stale.push(route.request().url());
     return route.fulfill({ status: 200, body: '' });
   });
@@ -568,4 +570,52 @@ test('icons keep their intrinsic bounds even without the stylesheet', async ({ p
       return box.width > 24 || box.height > 24;
     }).map(icon => icon.parentElement.className));
   expect(oversized).toEqual([]);
+});
+
+test('discovery respects shared filters and supports related projects, bookmarks and back navigation', async ({ page }) => {
+  await mockData(page, [
+    repository(0, { topics: ['sqlite'] }),
+    repository(1, { topics: ['sqlite'] }),
+    repository(2, { topics: ['cli'] }),
+  ]);
+  await page.goto('/?lang=Rust&topic=data');
+  await expect(page.locator('#topicFilter')).toHaveValue('data');
+  await expect(page.locator('#repositoryGrid .repository-card')).toHaveCount(1);
+  await page.locator('#discover').click();
+  const details = page.locator('#details');
+  await expect(details.locator('#detailTitle')).toHaveText('fixture/project-01');
+  await expect(details.locator('.readme-link')).toHaveAttribute('href', 'https://github.com/fixture/project-1#readme');
+  await expect(details.locator('.related button')).toHaveCount(1);
+  await details.locator('.related button').click();
+  await expect(details.locator('#detailTitle')).toHaveText('fixture/project-02');
+  await details.locator('.save-button').click();
+  await page.locator('#backDetails').click();
+  await expect(details.locator('#detailTitle')).toHaveText('fixture/project-01');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#discover')).toBeFocused();
+  await page.locator('#resetFilters').click();
+  await expect(page).not.toHaveURL(/topic=/);
+  await page.locator('#bookmarks').click();
+  await expect(page.locator('#repositoryGrid .repository-name')).toHaveText('fixture/project-02');
+  await page.locator('#discover').click();
+  await details.locator('.save-button').click();
+  await page.locator('#closeDetails').click();
+  await expect(page.locator('#discover')).toBeDisabled();
+  await expect(page.getByText(/No bookmarks yet/)).toBeVisible();
+});
+
+test('a collection link restores both responsive controls and ignores invalid collections', async ({ page }) => {
+  await mockData(page, [repository(0, { topics: ['ui'] }), repository(1, { topics: ['cli'] })]);
+  await page.goto('/?topic=invalid&ref=keep');
+  await expect(page.locator('.repository-card')).toHaveCount(2);
+  await expect(page).not.toHaveURL(/topic=/);
+  if (page.viewportSize().width <= 960) await page.locator('#topicFilter').selectOption('design');
+  else await page.locator('[data-topic="design"]').click();
+  await expect(page).toHaveURL(/topic=design/);
+  await page.reload();
+  await expect(page.locator('[data-topic="design"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#topicFilter')).toHaveValue('design');
+  await expect(page.locator('.repository-name')).toHaveText('fixture/project-01');
+  await page.locator('#resetFilters').click();
+  await expect(page).toHaveURL(/\?ref=keep$/);
 });

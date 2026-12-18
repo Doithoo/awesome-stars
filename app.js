@@ -1,3 +1,4 @@
+import { collections, groupsFor, relatedProjects } from './lib/discovery.mjs?v=b0786c535f50';
 import {
   PAGE_SIZE,
   filterRepositories,
@@ -15,7 +16,7 @@ import {
   renderQuickFilters,
   renderRepositoryGrid,
   renderSummary,
-} from './lib/view.mjs?v=6be5988f72f4';
+} from './lib/view.mjs?v=d982bb827bec';
 
 const SEARCH_DEBOUNCE_MS = 175;
 const LOAD_TIMEOUT_MS = 10_000;
@@ -44,7 +45,7 @@ const REQUIRED_ELEMENT_IDS = [
   'loadMoreButton',
   'statusPanel',
   'themeToggle', 'bookmarks', 'savedCount', 'storageWarning',
-  'gridView', 'listView', 'clearQuery', 'allLanguages', 'resetFilters',
+  'gridView', 'listView', 'clearQuery', 'allTopics', 'topicFilter', 'topicLabel', 'discover', 'backDetails', 'explore', 'resetFilters',
   'languageLabel', 'sortLabel', 'progressCount', 'details', 'detailBody', 'closeDetails',
 ];
 
@@ -64,6 +65,8 @@ export class CatalogApp {
       status: 'loading',
       error: null,
     };
+    this.topic = '';
+    this.trail = [];
     this.bookmarks = new Set();
     this.savedOnly = false;
     this.elements = {};
@@ -113,6 +116,7 @@ export class CatalogApp {
     const browser = this.document.defaultView;
     const params = new URLSearchParams(browser.location.search);
     this.state.query = params.get('q')?.trim() || '';
+    this.topic = params.get('topic') || '';
     this.state.language = params.get('lang') || '';
     this.state.sort = [...sortSelect.options].find(option => option.value === params.get('sort'))?.value
       ?? 'recently-starred';
@@ -143,7 +147,7 @@ export class CatalogApp {
     const url = new URL(browser.location.href);
     const { query, language, sort } = this.state;
     const filters = {
-      q: query, lang: language, sort: sort === 'recently-starred' ? '' : sort,
+      q: query, topic: this.topic, lang: language, sort: sort === 'recently-starred' ? '' : sort,
       bookmarks: this.savedOnly ? '1' : '',
     };
     for (const [key, value] of Object.entries(filters)) {
@@ -181,33 +185,53 @@ export class CatalogApp {
       this.refreshResults();
       ui.searchInput.focus();
     });
-    ui.allLanguages.addEventListener('click', () => {
-      this.state.language = '';
+    ui.allTopics.addEventListener('click', () => {
+      this.topic = '';
       this.refreshResults();
+    });
+    ui.topicFilter.addEventListener('change', () => {
+      this.topic = ui.topicFilter.value;
+      this.refreshResults();
+    });
+    ui.explore.addEventListener('click', () => {
+      this.savedOnly = false;
+      this.refreshResults();
+    });
+    ui.discover.addEventListener('click', () => {
+      const { filtered } = this.getDerivedRepositories();
+      if (filtered.length) this.showDetails(filtered[Math.floor(Math.random() * filtered.length)]);
     });
     ui.bookmarks.addEventListener('click', () => {
       this.savedOnly = !this.savedOnly;
       this.refreshResults();
     });
     ui.resetFilters.addEventListener('click', () => this.clearFilters());
-    ui.repositoryGrid.addEventListener('click', event => {
+    const onProjectClick = event => {
       const button = event.target.closest('button');
       if (!button) return;
       if (button.dataset.save) {
         this.toggleBookmark(button);
       } else if (button.dataset.detail) {
         const repo = this.state.repositories.find(item => item.id === Number(button.dataset.detail));
-        ui.detailBody.replaceChildren(this.view.createRepositoryCard(repo, { detail: true }));
-        ui.details.showModal();
+        if (repo) this.showDetails(repo);
       }
+    };
+    ui.repositoryGrid.addEventListener('click', onProjectClick);
+    ui.detailBody.addEventListener('click', onProjectClick);
+    ui.backDetails.addEventListener('click', () => {
+      this.trail.pop();
+      this.renderDetails();
     });
     ui.closeDetails.addEventListener('click', () => ui.details.close());
     ui.details.addEventListener('click', event => {
       if (event.target === ui.details) ui.details.close();
     });
-    ui.details.addEventListener('close', () => ui.detailBody.replaceChildren());
+    ui.details.addEventListener('close', () => {
+      ui.detailBody.replaceChildren();
+      this.trail = [];
+      if (this.savedOnly && this.document.activeElement === this.document.body) ui.bookmarks.focus();
+    });
     const resize = () => {
-      this.updateLanguageLabel();
       ui.searchInput.placeholder = this.document.defaultView.innerWidth < 380
         ? 'Search repositories…'
         : 'Search by name, topic, owner, or language';
@@ -224,18 +248,40 @@ export class CatalogApp {
     });
   }
 
+  showDetails(repo) {
+    this.trail.push(repo);
+    this.renderDetails();
+  }
+
+  renderDetails() {
+    const ui = this.elements;
+    const repo = this.trail.at(-1);
+    ui.backDetails.hidden = this.trail.length < 2;
+    ui.detailBody.replaceChildren(this.view.createRepositoryCard(repo, {
+      detail: true,
+      saved: this.bookmarks.has(repo.id),
+      related: relatedProjects(repo, this.state.repositories),
+    }));
+    if (!ui.details.open) ui.details.showModal();
+    else ui.closeDetails.focus({ preventScroll: true });
+    ui.details.scrollTop = 0;
+  }
+
   toggleBookmark(button) {
     const id = Number(button.dataset.save);
     const saved = !this.bookmarks.has(id);
     if (saved) this.bookmarks.add(id);
     else this.bookmarks.delete(id);
     this.persist('bookmarks', JSON.stringify([...this.bookmarks]));
-    button.setAttribute('aria-pressed', String(saved));
+    for (const target of this.document.querySelectorAll(`[data-save="${id}"]`)) {
+      target.setAttribute('aria-pressed', String(saved));
+    }
     this.updateBookmarkCount();
     if (this.savedOnly) {
       const grid = this.elements.repositoryGrid;
       const index = [...grid.querySelectorAll('[data-save]')].indexOf(button);
       this.render();
+      if (this.elements.details.open) return;
       const buttons = grid.querySelectorAll('[data-save]');
       (buttons[index] ?? buttons[index - 1] ?? this.elements.bookmarks).focus();
     }
@@ -247,6 +293,7 @@ export class CatalogApp {
     savedCount.textContent = String(count);
     savedCount.hidden = count === 0;
     bookmarks.setAttribute('aria-pressed', String(this.savedOnly));
+    this.elements.explore.setAttribute('aria-pressed', String(!this.savedOnly));
   }
 
   refreshResults() {
@@ -282,16 +329,14 @@ export class CatalogApp {
     });
 
     this.elements.quickFilters.addEventListener('click', (event) => {
-      const button = event.target.closest('button[data-action="filter-language"]');
+      const button = event.target.closest('button[data-topic]');
       if (!button || !this.elements.quickFilters.contains(button)) {
         return;
       }
 
-      const language = button.dataset.language;
-      this.state.language = this.state.language === language ? '' : language;
-      this.elements.languageFilter.value = this.state.language;
+      const topic = button.dataset.topic;
+      this.topic = this.topic === topic ? '' : topic;
       this.refreshResults();
-      this.restoreQuickFilterFocus(language);
     });
 
     this.elements.loadMoreButton.addEventListener('click', () => {
@@ -393,7 +438,12 @@ export class CatalogApp {
     const counts = getLanguageCounts(this.state.repositories);
     if (!Object.hasOwn(counts, this.state.language)) this.state.language = '';
     this.view.renderLanguageOptions(this.elements.languageFilter, counts, this.state.language);
-    this.view.renderQuickFilters(this.elements.quickFilters, counts, this.state.language);
+    const totals = {};
+    for (const repo of this.state.repositories) {
+      for (const id of groupsFor(repo)) totals[id] = (totals[id] || 0) + 1;
+    }
+    if (!Object.hasOwn(totals, this.topic)) this.topic = '';
+    this.view.renderQuickFilters(this.elements.quickFilters, this.elements.topicFilter, totals);
 
     const languageCount = Object.keys(counts).length;
     const repositoryLabel = this.state.repositories.length === 1 ? 'repository' : 'repositories';
@@ -401,31 +451,9 @@ export class CatalogApp {
     this.elements.collectionStats.textContent = `${this.state.repositories.length} ${repositoryLabel} across ${languageCount} ${languageLabel}`;
   }
 
-  updateLanguageLabel() {
-    const { quickFilters, languageLabel } = this.elements;
-    const shown = [...quickFilters.querySelectorAll('button')].some(button =>
-      button.dataset.language === this.state.language && button.offsetWidth > 0);
-    const value = shown ? '' : this.state.language;
-    languageLabel.textContent = value || 'More';
-    languageLabel.dataset.active = String(Boolean(value));
-  }
-
-  restoreQuickFilterFocus(language) {
-    const buttons = this.elements.quickFilters.querySelectorAll(
-      'button[data-action="filter-language"]',
-    );
-    for (const button of buttons) {
-      if (button.dataset.language === language) {
-        button.focus();
-        return;
-      }
-    }
-  }
-
   getDerivedRepositories() {
-    const collection = this.savedOnly
-      ? this.state.repositories.filter(repo => this.bookmarks.has(repo.id))
-      : this.state.repositories;
+    const collection = this.state.repositories.filter(repo =>
+      (!this.savedOnly || this.bookmarks.has(repo.id)) && (!this.topic || groupsFor(repo).includes(this.topic)));
     const filtered = filterRepositories(collection, {
       query: this.state.query,
       language: this.state.language,
@@ -442,18 +470,23 @@ export class CatalogApp {
 
     const ui = this.elements;
     ui.clearQuery.hidden = !ui.searchInput.value;
-    ui.allLanguages.setAttribute('aria-pressed', String(!this.state.language));
+    ui.allTopics.setAttribute('aria-pressed', String(!this.topic));
+    ui.topicFilter.value = this.topic;
+    ui.topicLabel.textContent = collections.find(group => group.id === this.topic)?.title ?? 'All topics';
+    ui.languageLabel.textContent = this.state.language || 'Language';
+    ui.languageLabel.dataset.active = String(Boolean(this.state.language));
     this.updateBookmarkCount();
     this.syncUrl();
     this.elements.languageFilter.value = this.state.language;
     ui.sortSelect.value = this.state.sort;
     ui.sortLabel.textContent = ui.sortSelect.selectedOptions[0].textContent;
+    ui.sortSelect.title = ui.sortLabel.textContent;
 
     const derived = this.getDerivedRepositories();
     for (const button of ui.quickFilters.querySelectorAll('button')) {
-      button.setAttribute('aria-pressed', String(button.dataset.language === this.state.language));
+      button.setAttribute('aria-pressed', String(button.dataset.topic === this.topic));
     }
-    this.updateLanguageLabel();
+    ui.discover.disabled = !derived.filtered.length;
     this.view.renderRepositoryGrid(this.elements.repositoryGrid, derived.visible, this.bookmarks);
     this.finishResultsRender(derived);
   }
@@ -464,7 +497,7 @@ export class CatalogApp {
       filteredCount: filtered.length,
       totalCount: this.state.repositories.length,
     });
-    const active = Boolean(this.state.query || this.state.language || this.savedOnly);
+    const active = Boolean(this.topic || this.state.query || this.state.language || this.savedOnly);
     this.elements.resultSummary.className = active ? '' : 'sr-only';
     this.elements.resetFilters.hidden = !active;
     this.elements.progressCount.textContent = visible.length + ' of ' + filtered.length;
@@ -514,6 +547,7 @@ export class CatalogApp {
     this.clearTimeout(this.searchTimer);
     this.searchTimer = null;
     this.savedOnly = false;
+    this.topic = '';
     this.state.query = '';
     this.state.language = '';
     this.state.visibleCount = PAGE_SIZE;

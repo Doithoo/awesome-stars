@@ -6,12 +6,14 @@ A searchable, responsive catalog of repositories starred by Doithoo. The public 
 
 ## Overview
 
-Browse Doithoo's GitHub stars in a responsive three-column grid or a compact list. The English UI includes light and dark pixel landscapes. Catalog updates are scheduled every six hours.
+Browse Doithoo's GitHub stars in a responsive three-column grid or a compact list. Both themes use locally bundled illustrations and Geist type. Catalog updates are scheduled every six hours.
 
 ## Features
 
 - Press `/` to search names, descriptions, topics, owners and languages. Separate terms with spaces to require all of them.
-- Combine language filters with sorting. Copy the URL to restore the search, language, sort order and bookmark filter.
+- Explore by purpose, then narrow by language. The six collections use keywords in names, descriptions and GitHub topics. They can overlap or miss projects. All repositories remain searchable. Copy the URL to restore these filters, sort order and bookmark mode.
+- Click the chrome star to open a random project from all matching results. Cover art is generated from local designs and repository metadata. It does not show live project screenshots.
+- Follow related projects from the full catalog using the shared topic or collection displayed beside each suggestion. Use Back inside the dialog to retrace your steps, or open the README on GitHub.
 - Follow a repository name to GitHub or select the card body for a complete description and all topics. Press `Esc` to dismiss the details.
 - Bookmark repositories for later. Bookmarks, layout and theme stay in this browser and do not change your GitHub stars. Shared links exclude bookmarked IDs. If storage is disabled, preferences last until reload.
 - Accessible loading, empty, error, and retry states.
@@ -23,6 +25,7 @@ Browse Doithoo's GitHub stars in a responsive three-column grid or a compact lis
 - `index.html` and `styles.css`: semantic shell and responsive visual system.
 - `app.js`: loading, filtering, sorting, and pagination controller.
 - `lib/catalog.mjs`: data normalization and catalog queries.
+- `lib/discovery.mjs` groups repositories, selects cover styles and ranks related projects.
 - `lib/view.mjs`: safe DOM construction for repository content.
 - `data.json` and `data.md`: generated browser data and Markdown catalog. Each public repository's `starred_order` preserves its original GitHub API position so recently starred order remains accurate across language groups.
 - `scripts/update-awesome-list.mjs`: authenticated star reader and atomic generator.

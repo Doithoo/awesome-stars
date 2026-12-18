@@ -8,11 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Replaced the Graphic Signal layout with responsive pixel landscapes, a denser repository grid, and a compact list.
+- Replaced the Graphic Signal layout and subsequent pixel landscapes with a responsive gallery featuring illustrated covers, light and dark themes, and a compact list.
 - Split the modular frontend into catalog, controller, and DOM view responsibilities.
 - Reduced payload by removing legacy effects and duplicate implementations.
 
 ### Added
+- Added topic collections, random discovery within filters, related projects, and direct README links.
 - Added local bookmarks, saved layout and theme preferences, and links that restore filters.
 - Added keyboard search, full repository details, and fallback initials for missing avatars.
 - Expanded browser coverage for search, filters, sorting, pagination, responsive layout, and error recovery.

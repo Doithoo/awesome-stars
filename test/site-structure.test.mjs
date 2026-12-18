@@ -129,7 +129,7 @@ function createControllerDocument() {
     'loadMoreButton',
     'statusPanel',
     'themeToggle', 'bookmarks', 'savedCount', 'storageWarning',
-    'gridView', 'listView', 'clearQuery', 'allLanguages', 'resetFilters',
+    'gridView', 'listView', 'clearQuery', 'allTopics', 'topicFilter', 'topicLabel', 'discover', 'backDetails', 'explore', 'resetFilters',
     'languageLabel', 'sortLabel', 'progressCount', 'details', 'detailBody', 'closeDetails',
   ];
   const elements = Object.fromEntries(ids.map((id) => [id, new FakeElement()]));
@@ -268,12 +268,10 @@ function linkByHref(html, href) {
 
 test('both themes provide local responsive illustrations and accessible states', async () => {
   const css = await readStyles();
-  for (const theme of ['dusk', 'night']) {
-    for (const size of ['', '-mobile']) {
-      const asset = 'assets/' + theme + size + '.png';
-      assert.ok(css.includes(asset));
-      assert.ok(existsSync(new URL(asset, root)));
-    }
+  for (const name of ['star', 'glint', 'signal', 'terrain', 'silk', 'dawn', 'mist', 'plasma']) {
+    const asset = 'assets/' + name + '.webp';
+    assert.ok(css.includes(asset));
+    assert.ok(existsSync(new URL(asset, root)));
   }
   for (const selector of [
     ':focus-visible', '[hidden]', 'prefers-reduced-motion: reduce',
@@ -375,7 +373,7 @@ test('catalog exposes exact filter controls and options', async () => {
     { value: 'updated', label: 'Recently updated' },
     { value: 'name', label: 'Name' },
   ]);
-  assert.equal(quickFilters['aria-label'], 'Popular languages');
+  assert.equal(quickFilters['aria-label'], 'Collections');
   assert.equal(quickFilters.role, 'group');
 });
 
@@ -515,13 +513,14 @@ test('application controller has stable state, loading policy, and action routes
     'loadMoreButton',
     'statusPanel',
     'themeToggle', 'bookmarks', 'savedCount', 'storageWarning',
-    'gridView', 'listView', 'clearQuery', 'allLanguages', 'resetFilters',
+    'gridView', 'listView', 'clearQuery', 'allTopics', 'topicFilter', 'topicLabel', 'discover', 'backDetails', 'explore', 'resetFilters',
     'languageLabel', 'sortLabel', 'progressCount', 'details', 'detailBody', 'closeDetails',
   ]) {
     assert.match(source, new RegExp(`['"]${id}['"]`), `controller must cache #${id}`);
   }
 
-  for (const action of ['filter-language', 'retry', 'clear-filters']) {
+  assert.match(source, /button\[data-topic\]/);
+  for (const action of [ 'retry', 'clear-filters']) {
     assert.match(source, new RegExp(`['"]${action}['"]`), `missing ${action} action route`);
   }
 
@@ -702,22 +701,7 @@ test('CatalogApp filter controls synchronize state and reset pagination', async 
   const app = new CatalogApp(document);
   let renderCount = 0;
   app.loadData = () => {};
-  const replacementQuickFilter = {
-    dataset: { language: 'Go' },
-    focusCount: 0,
-    focus() {
-      this.focusCount += 1;
-    },
-  };
-  app.render = () => {
-    renderCount += 1;
-    if (app.state.language === 'Go') {
-      elements.quickFilters.queryResults = [
-        { dataset: { language: 'Rust' }, focus() {} },
-        replacementQuickFilter,
-      ];
-    }
-  };
+  app.render = () => { renderCount += 1; };
   app.init();
 
   app.state.visibleCount = 60;
@@ -734,15 +718,15 @@ test('CatalogApp filter controls synchronize state and reset pagination', async 
 
   const quickFilter = {
     container: elements.quickFilters,
-    dataset: { action: 'filter-language', language: 'Go' },
+    dataset: { topic: 'data' },
     closest: () => quickFilter,
   };
   app.state.visibleCount = 60;
   elements.quickFilters.dispatch('click', { target: quickFilter });
-  assert.equal(app.state.language, 'Go');
-  assert.equal(elements.languageFilter.value, 'Go');
+  assert.equal(app.topic, 'data');
+  assert.equal(app.state.language, 'Rust');
+  assert.equal(elements.languageFilter.value, 'Rust');
   assert.equal(app.state.visibleCount, 24);
-  assert.equal(replacementQuickFilter.focusCount, 1);
   assert.equal(renderCount, 3);
 
   app.state.query = 'server';
@@ -760,6 +744,7 @@ test('CatalogApp filter controls synchronize state and reset pagination', async 
   assert.equal(app.state.visibleCount, 24);
   assert.equal(elements.searchInput.value, '');
   assert.equal(elements.languageFilter.value, '');
+  assert.equal(app.topic, '');
   assert.equal(renderCount, 4);
 });
 
@@ -798,7 +783,7 @@ test('CatalogApp uses full collection language counts when rendering controls', 
   app.state.repositories = [
     repository(1),
     repository(2, { language: 'Rust' }),
-    repository(3, { language: 'Rust' }),
+    repository(3, { language: 'Rust', topics: ['sql'] }),
   ];
   app.state.language = 'JavaScript';
 
@@ -807,7 +792,8 @@ test('CatalogApp uses full collection language counts when rendering controls', 
   const languageOptions = calls.find(({ name }) => name === 'renderLanguageOptions');
   const quickFilters = calls.find(({ name }) => name === 'renderQuickFilters');
   assert.deepEqual({ ...languageOptions.args[1] }, { JavaScript: 1, Rust: 2 });
-  assert.deepEqual({ ...quickFilters.args[1] }, { JavaScript: 1, Rust: 2 });
+  assert.equal(quickFilters.args[1], app.elements.topicFilter);
+  assert.deepEqual(quickFilters.args[2], { data: 1 });
   assert.equal(languageOptions.args[2], 'JavaScript');
   assert.equal(app.elements.collectionStats.textContent, '3 repositories across 2 languages');
 });
@@ -1336,7 +1322,7 @@ test('document metadata identifies the current Doithoo catalog', async () => {
   assert.match(html, /<meta name="description" content="A searchable catalog of repositories starred by Doithoo\.">/);
   assert.match(html, /https:\/\/github\.com\/Doithoo\/awesome-stars/);
   assert.match(html, /https:\/\/doithoo\.github\.io\/awesome-stars\//);
-  assert.match(html, /<meta name="theme-color" content="#f8f9fb">/);
+  assert.match(html, /<meta name="theme-color" content="#ffffff">/);
 });
 
 test('stable integration IDs are unique', async () => {
@@ -1353,7 +1339,7 @@ test('stable integration IDs are unique', async () => {
     'loadMoreButton',
     'statusPanel',
     'themeToggle', 'bookmarks', 'savedCount', 'storageWarning',
-    'gridView', 'listView', 'clearQuery', 'allLanguages', 'resetFilters',
+    'gridView', 'listView', 'clearQuery', 'allTopics', 'topicFilter', 'topicLabel', 'discover', 'backDetails', 'explore', 'resetFilters',
     'languageLabel', 'sortLabel', 'progressCount', 'details', 'detailBody', 'closeDetails',
     'footer',
   ];
@@ -1614,7 +1600,7 @@ test('safe DOM view builds trusted structure without HTML string sinks', async (
   assert.match(source, /setAttribute\(\s*['"]decoding['"]\s*,\s*['"]async['"]\s*\)/);
   assert.match(source, /setAttribute\(\s*['"]width['"]\s*,\s*['"]40['"]\s*\)/);
   assert.match(source, /setAttribute\(\s*['"]height['"]\s*,\s*['"]40['"]\s*\)/);
-  assert.match(source, /setAttribute\(\s*['"]data-action['"]\s*,\s*['"]filter-language['"]\s*\)/);
+  assert.match(source, /['"]data-topic['"]\s*:\s*group\.id/);
   assert.match(source, /setAttribute\(\s*['"]data-action['"]\s*,\s*['"]retry['"]\s*\)/);
   assert.match(source, /setAttribute\(\s*['"]data-action['"]\s*,\s*['"]clear-filters['"]\s*\)/);
   assert.match(source, /for \(const topic of topics\)/);

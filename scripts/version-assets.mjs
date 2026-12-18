@@ -6,10 +6,13 @@ import { readFile, writeFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url);
 const check = process.argv.includes('--check');
 const references = {
-  'lib/view.mjs': ['./catalog.mjs'],
-  'app.js': ['./lib/catalog.mjs', './lib/view.mjs'],
-  'styles.css': ['assets/dusk.png', 'assets/night.png', 'assets/dusk-mobile.png', 'assets/night-mobile.png'],
-  'index.html': ['app.js', 'styles.css', 'assets/favicon.svg'],
+  'lib/view.mjs': ['./catalog.mjs', './discovery.mjs'],
+  'app.js': ['./lib/catalog.mjs', './lib/discovery.mjs', './lib/view.mjs'],
+  'styles.css': [
+    'assets/geist.woff2', 'assets/star.webp', 'assets/glint.webp', 'assets/signal.webp',
+    'assets/terrain.webp', 'assets/dawn.webp', 'assets/plasma.webp', 'assets/silk.webp', 'assets/mist.webp',
+  ],
+  'index.html': ['app.js', 'styles.css', 'assets/favicon.svg', 'assets/geist.woff2'],
 };
 
 for (const [file, assets] of Object.entries(references)) {
