@@ -134,12 +134,18 @@ export function renderMarkdown(groups) {
   const languages = Object.keys(groups);
   const slugCounts = new Map();
   const slugs = languages.map((language) => headingSlug(language, slugCounts));
+  const total = languages.reduce((sum, language) => sum + groups[language].length, 0);
+  // Assign duplicate heading slugs in document order before sorting the index.
+  const index = languages.map((name, i) => ({ name, slug: slugs[i] }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
   const lines = [
-    '# [![Awesome](https://cdn.rawgit.com/sindresorhus/awesome/d7305f38d29fed78fa85652e3a63e154dd8e8829/media/badge.svg)](https://github.com/Doithoo) [![Awesome](https://badgen.net/static/GitHub/Repos/blue)](https://github.com/Doithoo)',
+    '# Awesome Stars',
     '',
-    '## Table of Contents',
+    `**${total} ${total === 1 ? 'project' : 'projects'}** starred by [Doithoo](https://github.com/Doithoo) · [Search the catalog](https://doithoo.github.io/awesome-stars/)`,
     '',
-    ...languages.map((language, index) => `* [${language}](#${slugs[index]})`),
+    '## Languages',
+    '',
+    index.map(({ name, slug }) => `[${name}](#${slug}) (${groups[name].length})`).join(' · '),
     '',
   ];
 
@@ -148,12 +154,11 @@ export function renderMarkdown(groups) {
 
     for (const repository of groups[language]) {
       const name = escapeMarkdownText(repository.full_name);
-      const description = escapeMarkdownText(repository.description ?? '');
-      lines.push(
-        `* [${name}](${repository.html_url}) - ${description}`.trimEnd(),
-        '',
-      );
+      const description = escapeMarkdownText(repository.description?.trim() ?? '');
+      const link = `* [${name}](${repository.html_url})`;
+      lines.push(description ? `${link} - ${description}` : link, '');
     }
+    lines.push('[↑ Languages](#languages)', '');
   }
 
   return `${lines.join('\n').trimEnd()}\n`;

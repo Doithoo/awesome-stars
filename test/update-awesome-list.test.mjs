@@ -319,7 +319,8 @@ test('checked-in generated data matches the exact public projection contract', a
 
   assert.equal(json, renderJson(groups));
   assert.equal(markdown, renderMarkdown(groups));
-  assert.match(markdown.split('\n')[0], /github\.com\/Doithoo/);
+  assert.match(markdown, /github\.com\/Doithoo/);
+  assert.equal(Number(markdown.match(/\*\*(\d+) projects?\*\*/)?.[1]), repositories.length);
   assert.equal(repositories.length > 0, true);
   for (const repositoryData of repositories) {
     assert.deepEqual(Object.keys(repositoryData), expectedKeys);
@@ -356,17 +357,15 @@ test('renders compatible Markdown headings and duplicate GitHub slugs', () => {
   const markdown = renderMarkdown(grouped);
   const [header] = markdown.split('\n');
 
-  assert.equal(
-    header,
-    '# [![Awesome](https://cdn.rawgit.com/sindresorhus/awesome/d7305f38d29fed78fa85652e3a63e154dd8e8829/media/badge.svg)](https://github.com/Doithoo) [![Awesome](https://badgen.net/static/GitHub/Repos/blue)](https://github.com/Doithoo)',
-  );
-  assert.equal((header.match(/https:\/\/github\.com\/Doithoo/g) ?? []).length, 2);
-  assert.doesNotMatch(header, /tonngw/);
-  assert.match(markdown, /\* \[JavaScript\]\(#javascript\)/);
-  assert.match(markdown, /\* \[C\+\+\]\(#c\)/);
-  assert.match(markdown, /\* \[C\]\(#c-1\)/);
-  assert.match(markdown, /\* \[C#\]\(#c-2\)/);
-  assert.match(markdown, /\* \[miscellaneous\]\(#miscellaneous\)/);
+  assert.equal(header, '# Awesome Stars');
+  assert.doesNotMatch(markdown, /cdn\.rawgit|badgen\.net/);
+  assert.ok(markdown.includes('**6 projects**'));
+  assert.equal(markdown.match(/↑ Languages/g).length, 5);
+  const index = markdown.split('## Languages\n\n')[1].split('\n')[0];
+  assert.deepEqual(index.split(' · '), [
+    '[C](#c-1) (1)', '[C#](#c-2) (1)', '[C++](#c) (1)',
+    '[JavaScript](#javascript) (1)', '[miscellaneous](#miscellaneous) (2)',
+  ]);
   assert.match(markdown, /## C\+\+/);
   assert.match(markdown, /## C\\#/);
   assert.equal(
@@ -375,7 +374,7 @@ test('renders compatible Markdown headings and duplicate GitHub slugs', () => {
     ),
     true,
   );
-  assert.match(markdown, /\* \[owner\/no-description\].* -\n/);
+  assert.match(markdown, /\* \[owner\/no-description\]\([^)]+\)\n/);
   assert.doesNotMatch(markdown, /null/);
   assert.equal(markdown.endsWith('\n'), true);
 });

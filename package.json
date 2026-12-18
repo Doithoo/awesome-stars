@@ -4,12 +4,12 @@
   "description": "A searchable, responsive catalog of GitHub repositories starred by Doithoo",
   "main": "index.html",
   "scripts": {
-    "start": "serve . --listen 3000",
-    "dev": "serve . --listen 3000",
-    "serve": "serve . --listen 8000",
+    "start": "node scripts/site.mjs 3000",
+    "dev": "node scripts/site.mjs 3000",
+    "serve": "node scripts/site.mjs 8000",
     "assets:version": "node scripts/version-assets.mjs",
-    "build": "echo 'Static site - no build needed'",
-    "preview": "serve . --listen tcp://127.0.0.1:4173 --no-clipboard --no-port-switching",
+    "build": "node scripts/version-assets.mjs --check && node scripts/site.mjs build",
+    "preview": "node scripts/site.mjs 4173",
     "test": "node --test",
     "test:e2e": "playwright test",
     "test:all": "npm test && npm run test:e2e",
@@ -37,7 +37,6 @@
   "homepage": "https://doithoo.github.io/awesome-stars/",
   "devDependencies": {
     "@playwright/test": "^1.61.1",
-    "serve": "^14.2.1",
     "yaml": "^2.9.0"
   }
 }

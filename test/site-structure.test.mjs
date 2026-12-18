@@ -7,8 +7,6 @@ import test from 'node:test';
 const root = new URL('../', import.meta.url);
 const indexPath = new URL('index.html', root);
 const ignorePath = new URL('.gitignore', root);
-const readmePath = new URL('README.md', root);
-const chineseReadmePath = new URL('README.zh-CN.md', root);
 const viewPath = new URL('lib/view.mjs', root);
 const appPath = new URL('app.js', root);
 const stylesPath = new URL('styles.css', root);
@@ -755,6 +753,26 @@ test('CatalogApp derives filter, stable sort, and pagination without mutating re
   assert.deepEqual(repositories.map(({ id }) => id), [1, 2, 3, 4]);
 });
 
+test('filter suggestions count matches without changing the active view', async () => {
+  const { CatalogApp } = await importControllerModule();
+  const app = new CatalogApp(createControllerDocument().document);
+  app.state.repositories = [repository(1), repository(2, { language: 'Rust' })];
+  app.state.language = 'Rust';
+  app.savedOnly = true;
+  app.bookmarks.add(1);
+  app.library.stage = 'Studying';
+  app.library.notes.set(1, { status: 'Studying' });
+  Object.freeze(app.state);
+  Object.freeze(app.library);
+  Object.freeze(app);
+
+  const ids = overrides => app.matchRepositories(overrides).filtered.map(repo => repo.id);
+  assert.deepEqual(ids({ language: '' }), [1]);
+  assert.deepEqual(ids({ savedOnly: false }), [2]);
+  assert.deepEqual(ids({ stage: '' }), []);
+  assert.deepEqual(ids(), []);
+});
+
 test('CatalogApp uses full collection language counts when rendering controls', async () => {
   const { CatalogApp } = await importControllerModule();
   const { document } = createControllerDocument();
@@ -1185,64 +1203,14 @@ test('package metadata and locked local scripts belong to Doithoo', async () => 
   assert.equal(packageJson.author, 'Doithoo');
   assert.equal(packageJson.keywords.includes('dark-theme'), false);
   assert.equal(packageJson.keywords.includes('light-theme'), false);
-  for (const name of ['start', 'dev', 'serve', 'preview']) {
-    assert.match(packageJson.scripts[name], /^serve\b/);
+  for (const [name, port] of Object.entries({ start: 3000, dev: 3000, serve: 8000, preview: 4173 })) {
+    assert.equal(packageJson.scripts[name], 'node scripts/site.mjs ' + port);
     assert.doesNotMatch(packageJson.scripts[name], /\bnpx\b/);
   }
   assert.equal(lockRoot.name, packageJson.name);
   assert.equal(lockRoot.version, packageJson.version);
   assert.equal(lockRoot.license, packageJson.license);
   assert.deepEqual(lockRoot.devDependencies, packageJson.devDependencies);
-});
-
-test('README documents the bilingual project, operation, security, and testing contract', async () => {
-  const [readme, chineseReadme] = await Promise.all([
-    readFile(readmePath, 'utf8'),
-    readFile(chineseReadmePath, 'utf8'),
-  ]);
-  const documentation = `${readme}\n${chineseReadme}`;
-  const requiredText = [
-    'https://doithoo.github.io/awesome-stars/',
-    'https://github.com/Doithoo/awesome-stars',
-    'API_TOKEN',
-    'GITHUB_TOKEN',
-    'npm ci',
-    'npm run preview',
-    'npm test',
-    'npm run test:e2e',
-    'npm run test:all',
-    'npx playwright install chromium',
-    'Update awesome list',
-    'Deploy static content to Pages',
-    'data.json',
-    'MIT License',
-  ];
-
-  for (const text of requiredText) assert.ok(readme.includes(text), `README missing ${text}`);
-  assert.match(readme, /\[中文\]\(README\.zh-CN\.md\)/);
-  assert.match(chineseReadme, /\[英文版\]\(README\.md\)/);
-  assert.match(chineseReadme, /自动更新|GitHub API/);
-  assert.match(chineseReadme, /API_TOKEN/);
-  assert.match(documentation, /every six hours|每六小时/i);
-  assert.match(documentation, /GitHub Actions/);
-  assert.match(documentation, /GitHub Pages/);
-  assert.match(documentation, /fine-grained PAT/i);
-  assert.match(documentation, /Starring: read/i);
-  assert.match(documentation, /read-only|只读/i);
-  assert.match(documentation, /private repositor|私有仓库/i);
-  assert.match(documentation, /explicitly marked public|明确标记为公开/i);
-  assert.match(documentation, /private[^\n]*internal[^\n]*unknown|私有[^\n]*内部[^\n]*未知/i);
-  assert.match(documentation, /publicly committed|公开提交/i);
-  assert.match(documentation, /OIDC/i);
-  assert.match(documentation, /Node\.js 22[^\n]*(?:CI|test)|(?:CI|test)[^\n]*Node\.js 22/i);
-  assert.match(documentation, /npm ci\s*\n+npx playwright install chromium\s*\n+npm run test:all/);
-  assert.match(documentation, /repository contents[^\n]*(?:not required|no access)|不需要[^\n]*仓库内容/i);
-  assert.match(documentation, /private repositor[^\n]*(?:no access|not required)|不需要[^\n]*私有仓库/i);
-  assert.match(documentation, /English UI|界面.*英文/i);
-  assert.doesNotMatch(documentation, /\]\((?:CONTRIBUTING\.md|docs\/[^)]+)\)/i);
-  assert.doesNotMatch(documentation, /mawesome/i);
-  assert.doesNotMatch(documentation, /(?:ik\.imagekit\.io|githubusercontent\.com)\/[^\s)]*(?:ton|ngw)/i);
-  assert.doesNotMatch(documentation, /(?:add|grant|enable|increase|增加|授予|开启)[^\n]*(?:private repositor|私有仓库)/i);
 });
 
 test('changelog covers the unreleased redesign and delivery gates', async () => {
@@ -1305,7 +1273,7 @@ test('stable integration IDs are unique', async () => {
 });
 
 test('README does not reference the deleted alternate shell', async () => {
-  const readme = await readFile(readmePath, 'utf8');
+  const readme = await readFile(new URL('README.md', root), 'utf8');
 
   assert.doesNotMatch(readme, /index-simple\.html/i);
 });

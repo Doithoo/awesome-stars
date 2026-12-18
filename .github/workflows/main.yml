@@ -71,5 +71,5 @@ jobs:
             exit 0
           fi
 
-          git commit -m "chore(updates): update starred repositories"
+          git commit -m "chore(updates): Update starred repositories"
           git push

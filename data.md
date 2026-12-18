@@ -1,38 +1,10 @@
-# [![Awesome](https://cdn.rawgit.com/sindresorhus/awesome/d7305f38d29fed78fa85652e3a63e154dd8e8829/media/badge.svg)](https://github.com/Doithoo) [![Awesome](https://badgen.net/static/GitHub/Repos/blue)](https://github.com/Doithoo)
+# Awesome Stars
 
-## Table of Contents
+**821 projects** starred by [Doithoo](https://github.com/Doithoo) · [Search the catalog](https://doithoo.github.io/awesome-stars/)
 
-* [Rust](#rust)
-* [Swift](#swift)
-* [HTML](#html)
-* [TypeScript](#typescript)
-* [Python](#python)
-* [JavaScript](#javascript)
-* [Go](#go)
-* [Kotlin](#kotlin)
-* [Markdown](#markdown)
-* [miscellaneous](#miscellaneous)
-* [Java](#java)
-* [Objective-C](#objective-c)
-* [Dart](#dart)
-* [Shell](#shell)
-* [PowerShell](#powershell)
-* [C#](#c)
-* [Odin](#odin)
-* [Zig](#zig)
-* [CSS](#css)
-* [C](#c-1)
-* [Jupyter Notebook](#jupyter-notebook)
-* [MDX](#mdx)
-* [MATLAB](#matlab)
-* [C++](#c-2)
-* [PHP](#php)
-* [Astro](#astro)
-* [TeX](#tex)
-* [Vue](#vue)
-* [Scala](#scala)
-* [Less](#less)
-* [LLVM](#llvm)
+## Languages
+
+[Astro](#astro) (1) · [C](#c-1) (7) · [C#](#c) (5) · [C++](#c-2) (11) · [CSS](#css) (1) · [Dart](#dart) (4) · [Go](#go) (30) · [HTML](#html) (14) · [Java](#java) (9) · [JavaScript](#javascript) (71) · [Jupyter Notebook](#jupyter-notebook) (18) · [Kotlin](#kotlin) (9) · [Less](#less) (1) · [LLVM](#llvm) (1) · [Markdown](#markdown) (2) · [MATLAB](#matlab) (1) · [MDX](#mdx) (3) · [miscellaneous](#miscellaneous) (75) · [Objective-C](#objective-c) (3) · [Odin](#odin) (1) · [PHP](#php) (2) · [PowerShell](#powershell) (1) · [Python](#python) (211) · [Rust](#rust) (54) · [Scala](#scala) (1) · [Shell](#shell) (13) · [Swift](#swift) (58) · [TeX](#tex) (3) · [TypeScript](#typescript) (207) · [Vue](#vue) (2) · [Zig](#zig) (2)
 
 ## Rust
 
@@ -144,6 +116,8 @@
 
 * [LadybirdBrowser/ladybird](https://github.com/LadybirdBrowser/ladybird) - Truly independent web browser
 
+[↑ Languages](#languages)
+
 ## Swift
 
 * [jessekhach/QuickPass](https://github.com/jessekhach/QuickPass) - Keyboard-driven quick access for Apple Passwords (iCloud Keychain) on macOS. 1Password-style search, copy, fill and save from any app.
@@ -218,7 +192,7 @@
 
 * [pluk-inc/Pluk](https://github.com/pluk-inc/Pluk) - Native macOS database client for MongoDB, Postgres, Convex, MySQL, & SQLite. AI does the querying, you explore your data ✨
 
-* [pluk-inc/himekuri](https://github.com/pluk-inc/himekuri) -
+* [pluk-inc/himekuri](https://github.com/pluk-inc/himekuri)
 
 * [Shpigford/clearly](https://github.com/Shpigford/clearly) - Markdown editor for Mac, iOS and iPadOS
 
@@ -262,6 +236,8 @@
 
 * [jaywcjlove/awesome-mac](https://github.com/jaywcjlove/awesome-mac) -  This project is dedicated to collecting high-quality macOS software and organizing them systematically by different categories for easy search and use.
 
+[↑ Languages](#languages)
+
 ## HTML
 
 * [bydesignme/designme-dev](https://github.com/bydesignme/designme-dev) - Free UI components for AI agent products: 125 components in HTML, React and Astro, in two styles with light and dark mode, plus full app templates.
@@ -286,11 +262,13 @@
 
 * [ripienaar/free-for-dev](https://github.com/ripienaar/free-for-dev) - A list of SaaS, PaaS and IaaS offerings that have free tiers of interest to devops and infradev
 
-* [colin1114/clash](https://github.com/colin1114/clash) -
+* [colin1114/clash](https://github.com/colin1114/clash)
 
 * [LOWERTOP/Shadowrocket](https://github.com/LOWERTOP/Shadowrocket) - Shadowrocket 使用手册 补完计划
 
 * [xxnuo/serverless-markdown-convertor](https://github.com/xxnuo/serverless-markdown-convertor) - Markdown Conversion
+
+[↑ Languages](#languages)
 
 ## TypeScript
 
@@ -304,7 +282,7 @@
 
 * [Mashiro0619/PerPay](https://github.com/Mashiro0619/PerPay) - 免挂机监听、免商户签约，适合个人开发者的支付系统。仅支持支付宝；支持多个业务网站、使用多个支付宝账号。
 
-* [Effect-TS/ui](https://github.com/Effect-TS/ui) -
+* [Effect-TS/ui](https://github.com/Effect-TS/ui)
 
 * [joeseesun/subcast](https://github.com/joeseesun/subcast) - 海外播客与 YouTube 的双语字幕、精读和 AI 问答桌面 App | Bilingual subtitles, deep reads and AI Q\&A for overseas podcasts and YouTube
 
@@ -442,7 +420,7 @@
 
 * [mifi/lossless-cut](https://github.com/mifi/lossless-cut) - The swiss army knife of lossless video/audio editing
 
-* [Lakr233/AssppWeb](https://github.com/Lakr233/AssppWeb) -
+* [Lakr233/AssppWeb](https://github.com/Lakr233/AssppWeb)
 
 * [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) - Open-source AI video editor: edit your own footage, or create and remake any video with Claude Code, Codex or the free Studio app. Write HTML, render MP4. By HeyGen.
 
@@ -460,7 +438,7 @@
 
 * [virattt/dexter](https://github.com/virattt/dexter) - An autonomous agent for deep financial research
 
-* [Jason-uxui/gray-ui-csm](https://github.com/Jason-uxui/gray-ui-csm) -
+* [Jason-uxui/gray-ui-csm](https://github.com/Jason-uxui/gray-ui-csm)
 
 * [nexu-io/open-design](https://github.com/nexu-io/open-design) - The 1st Collaborative AI Design Agent Workspace. Local-first and open source. Create motion, prototypes, websites, apps, dashboards, presentations, images, and videos with your team and AI agents. Share work, exchange feedback, and iterate together in one workspace.
 
@@ -474,7 +452,7 @@
 
 * [funAgent/build-claude-code-cli](https://github.com/funAgent/build-claude-code-cli) - 从零构建企业级 AI Agent CLI — 逐课拆解 Claude Code 源码架构 | Build an enterprise-grade AI Agent CLI from scratch — 49 lessons deconstructing Claude Code's architecture
 
-* [JimLiu/baoyu-skills](https://github.com/JimLiu/baoyu-skills) -
+* [JimLiu/baoyu-skills](https://github.com/JimLiu/baoyu-skills)
 
 * [alejandrobalderas/claude-code-from-source](https://github.com/alejandrobalderas/claude-code-from-source) - Architecture, patterns & internals of Anthropic's AI coding agent — reverse-engineered from source maps
 
@@ -520,7 +498,7 @@
 
 * [ChatLab/ChatLab](https://github.com/ChatLab/ChatLab) - Local-first chat history analyzer with AI. | 本地优先的 AI 聊天记录分析工具
 
-* [bhwa233/galaxy-downloader](https://github.com/bhwa233/galaxy-downloader) -  Bilibili、抖音、小红书等平台下载视频和音频。
+* [bhwa233/galaxy-downloader](https://github.com/bhwa233/galaxy-downloader) - Bilibili、抖音、小红书等平台下载视频和音频。
 
 * [AndyMik90/Aperant](https://github.com/AndyMik90/Aperant) - Autonomous multi-session AI coding
 
@@ -670,7 +648,7 @@
 
 * [AIsouler/GKD\_subscription](https://github.com/AIsouler/GKD_subscription) - GKD 第三方订阅规则
 
-* [winterfx/ProWords](https://github.com/winterfx/ProWords) -
+* [winterfx/ProWords](https://github.com/winterfx/ProWords)
 
 * [martin226/vibe-draw](https://github.com/martin226/vibe-draw) - 🎨 Turn your roughest sketches into stunning 3D worlds by vibe drawing
 
@@ -688,7 +666,7 @@
 
 * [JOYCEQL/magic-resume](https://github.com/JOYCEQL/magic-resume) - free online AI resume editor，the only official website is  https://magicv.art
 
-* [xiaoxiunique/1k-github-stars](https://github.com/xiaoxiunique/1k-github-stars) -  Interactive treemap of 60k+ GitHub repositories with daily momentum,   curated discovery, and language-level exploration
+* [xiaoxiunique/1k-github-stars](https://github.com/xiaoxiunique/1k-github-stars) - Interactive treemap of 60k+ GitHub repositories with daily momentum,   curated discovery, and language-level exploration
 
 * [qiaoshouqing/familytree](https://github.com/qiaoshouqing/familytree) - A minimalist open-source family tree website project.
 
@@ -708,11 +686,13 @@
 
 * [OpenHands/OpenHands](https://github.com/OpenHands/OpenHands) - 🙌 OpenHands: AI-Driven Development
 
+[↑ Languages](#languages)
+
 ## Python
 
 * [realDerekNee/flowith-agents-film](https://github.com/realDerekNee/flowith-agents-film) - An 84-second launch film made entirely in code: Blender Python for the 3D, HTML/CSS/JS for the motion graphics, ffmpeg to put it together. Written with Claude Code.
 
-* [wespreadjam/openaeo](https://github.com/wespreadjam/openaeo) -
+* [wespreadjam/openaeo](https://github.com/wespreadjam/openaeo)
 
 * [icons8/hub](https://github.com/icons8/hub) - Hub: run 100 Claude Code or Codex sessions like 5
 
@@ -766,7 +746,7 @@
 
 * [ericosiu/ai-marketing-skills](https://github.com/ericosiu/ai-marketing-skills) - Open-source AI marketing skills — growth experiments, sales pipeline, content ops, outbound, SEO, and finance automation
 
-* [anthropics/financial-services](https://github.com/anthropics/financial-services) -
+* [anthropics/financial-services](https://github.com/anthropics/financial-services)
 
 * [Z4nzu/hackingtool](https://github.com/Z4nzu/hackingtool) - ALL IN ONE Hacking Tool For Hackers
 
@@ -816,7 +796,7 @@
 
 * [HKUSTDial/Supervisor-Skills](https://github.com/HKUSTDial/Supervisor-Skills) - 将博导十年科研经验炼化为可直接调用的 AI 技能。从 Idea 构思到论文投稿，你的 AI 科研副导师。
 
-* [Russell-cell/PPT-Design-Prompt](https://github.com/Russell-cell/PPT-Design-Prompt) -
+* [Russell-cell/PPT-Design-Prompt](https://github.com/Russell-cell/PPT-Design-Prompt)
 
 * [browser-use/browser-harness](https://github.com/browser-use/browser-harness) - Let Claude Code, Codex or Cursor use your real Chrome, logged in as you. One prompt to set up. Open source, MIT.
 
@@ -840,7 +820,7 @@
 
 * [NVIDIA-NeMo/DataDesigner](https://github.com/NVIDIA-NeMo/DataDesigner) - 🎨 NeMo Data Designer: Generate high-quality synthetic data from scratch or from seed data.
 
-* [comeonzhj/Auto-Redbook-Skills](https://github.com/comeonzhj/Auto-Redbook-Skills) -  一个自动撰写小红书笔记，自动生成图片，自动发布的 Skills
+* [comeonzhj/Auto-Redbook-Skills](https://github.com/comeonzhj/Auto-Redbook-Skills) - 一个自动撰写小红书笔记，自动生成图片，自动发布的 Skills
 
 * [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) - The agent that grows with you
 
@@ -944,7 +924,7 @@
 
 * [github/spec-kit](https://github.com/github/spec-kit) - 💫 Toolkit to help you get started with SDD or any other process!
 
-* [wendy7756/AI-Video-Transcriber](https://github.com/wendy7756/AI-Video-Transcriber) -  Transcribe and summarize videos and podcasts using AI. Open-source, multi-platform, and supports multiple languages.
+* [wendy7756/AI-Video-Transcriber](https://github.com/wendy7756/AI-Video-Transcriber) - Transcribe and summarize videos and podcasts using AI. Open-source, multi-platform, and supports multiple languages.
 
 * [Cinnamon/kotaemon](https://github.com/Cinnamon/kotaemon) - An open-source RAG-based tool for chatting with your documents.
 
@@ -1014,13 +994,13 @@
 
 * [boson-ai/higgs-audio](https://github.com/boson-ai/higgs-audio) - Text-audio foundation model from Boson AI
 
-* [langchain-ai/open\_deep\_research](https://github.com/langchain-ai/open_deep_research) -
+* [langchain-ai/open\_deep\_research](https://github.com/langchain-ai/open_deep_research)
 
 * [hesreallyhim/awesome-claude-code](https://github.com/hesreallyhim/awesome-claude-code) - A hand-picked collection of the finest of resources for the most awesome of agents, Claude Code, the undisputed champion of coding companions, from the unstoppable team at Anthropic PBC (no affiliation). A delectable showcase of top tier skills, ambidextrous agents, scintillating status lines, top notch developer tooling, and also we have plugins
 
 * [jasontang-ai/Context-Engineering](https://github.com/jasontang-ai/Context-Engineering) - "Context engineering is the delicate art and science of filling the context window with just the right information for the next step." — Andrej Karpathy. A frontier, first-principles handbook inspired by Karpathy and 3Blue1Brown for moving beyond prompt engineering to the wider discipline of context design, orchestration, and optimization.
 
-* [composio-temp/grok-cli](https://github.com/composio-temp/grok-cli) -
+* [composio-temp/grok-cli](https://github.com/composio-temp/grok-cli)
 
 * [travisvn/gptree](https://github.com/travisvn/gptree) - A CLI tool to provide LLM context for coding projects by combining project files into a single text file (or clipboard text) with directory tree structure.
 
@@ -1132,6 +1112,8 @@
 
 * [zhayujie/CowAgent](https://github.com/zhayujie/CowAgent) - Open-source personal AI assistant & Agent Harness. Plans tasks, runs tools and skills, self-evolves with memory and knowledge. Multi-agent, multi-model, multi-channel. Lightweight, extensible, one-line install.
 
+[↑ Languages](#languages)
+
 ## JavaScript
 
 * [tt-a1i/archify](https://github.com/tt-a1i/archify) - Turn any idea, plan, or codebase into an interactive diagram or one-page answer: 10 diagram types, Architecture Diagnosis, Story video and PR walkthroughs. An Agent Skill for Claude Code, Codex, Cursor and more.
@@ -1160,7 +1142,7 @@
 
 * [xiufengsun/TokenTracker](https://github.com/xiufengsun/TokenTracker) - Local-first AI token usage & cost tracker for 31 coding tools incl. Claude Code, Codex, Cursor, Gemini & DeepSeek Harness—with native apps. Never reads prompts.
 
-* [palakonweb/Rewamp-UI](https://github.com/palakonweb/Rewamp-UI) -
+* [palakonweb/Rewamp-UI](https://github.com/palakonweb/Rewamp-UI)
 
 * [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) - Makes your AI agent think like the laziest senior dev in the room. The best code is the code you never wrote.
 
@@ -1172,11 +1154,11 @@
 
 * [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) - Agent skills that give coding agents taste: art direction, reference images and a browser check instead of generic AI pages
 
-* [wy51ai/edulab](https://github.com/wy51ai/edulab) -
+* [wy51ai/edulab](https://github.com/wy51ai/edulab)
 
 * [ConardLi/garden-skills](https://github.com/ConardLi/garden-skills) - ConardLi's open-source Skills collection, featuring web design, knowledge retrieval, image generation, and more.
 
-* [zhongerxin/Cowart](https://github.com/zhongerxin/Cowart) -
+* [zhongerxin/Cowart](https://github.com/zhongerxin/Cowart)
 
 * [huangserva/3DCellForge](https://github.com/huangserva/3DCellForge) - AI-powered interactive 3D model generation, inspection, and presentation studio.
 
@@ -1212,7 +1194,7 @@
 
 * [n8n-io/n8n-docs](https://github.com/n8n-io/n8n-docs) - Documentation for n8n, a fair-code licensed automation tool with a free community edition and powerful enterprise options. Build AI functionality into your workflows.
 
-* [youhunwl/TVAPP](https://github.com/youhunwl/TVAPP) -  收集全网 Android TV电视盒子应用，涵盖影视、直播、K歌、工具、游戏等类型，整理优质APK资源，支持便捷下载与自动更新。提供安全验证、分类索引与兼容性标注，助力用户打造家庭影音娱乐中心！              ✅ TVBox/影视仓等影音壳接口配置源。
+* [youhunwl/TVAPP](https://github.com/youhunwl/TVAPP) - 收集全网 Android TV电视盒子应用，涵盖影视、直播、K歌、工具、游戏等类型，整理优质APK资源，支持便捷下载与自动更新。提供安全验证、分类索引与兼容性标注，助力用户打造家庭影音娱乐中心！              ✅ TVBox/影视仓等影音壳接口配置源。
 
 * [cporter202/scraping-apis-for-devs](https://github.com/cporter202/scraping-apis-for-devs) - This GitHub repo is a powerhouse collection of scraping APIs for developers that you can start using immediately to build everything from simple automations to full-scale applications.
 
@@ -1276,6 +1258,8 @@
 
 * [cmliu/CF-Workers-docker.io](https://github.com/cmliu/CF-Workers-docker.io) - 这个项目是一个基于 Cloudflare Workers 的 Docker 镜像代理工具。它能够中转对 Docker 官方镜像仓库的请求，解决一些访问限制和加速访问的问题。
 
+[↑ Languages](#languages)
+
 ## Go
 
 * [egoist/mygo-music](https://github.com/egoist/mygo-music) - A native music player you extend with plugins
@@ -1310,7 +1294,7 @@
 
 * [browserwing/browserwing](https://github.com/browserwing/browserwing) - BrowserWing turns your browser actions into MCP commands Or Claude Skill, allowing AI agents to control browsers efficiently and reliably. Say goodbye to slow, token-heavy LLM interactions — let agents call commands directly for faster automation. Perfect for AI-driven tasks, browser automation, and boosting productivity.
 
-* [binggandata/feishu2mp](https://github.com/binggandata/feishu2mp) -
+* [binggandata/feishu2mp](https://github.com/binggandata/feishu2mp)
 
 * [databasus/databasus](https://github.com/databasus/databasus) - PostgreSQL backup tool with Point-In-Time-Recovery and restore verification
 
@@ -1338,6 +1322,8 @@
 
 * [symflower/eval-dev-quality](https://github.com/symflower/eval-dev-quality) - DevQualityEval: An evaluation benchmark 📈 and framework to compare and evolve the quality of code generation of LLMs.
 
+[↑ Languages](#languages)
+
 ## Kotlin
 
 * [wangzan101/Mika](https://github.com/wangzan101/Mika) - An on-device AI agent for Android that operates apps and the web to get things done for you.
@@ -1358,11 +1344,15 @@
 
 * [signalapp/Signal-Android](https://github.com/signalapp/Signal-Android) - A private messenger for Android.
 
+[↑ Languages](#languages)
+
 ## Markdown
 
 * [jakubkrehel/skills](https://github.com/jakubkrehel/skills) - A collection of agent skills that help you build great interfaces.
 
 * [emilkowalski/skills](https://github.com/emilkowalski/skills) - Skills for Designers and Engineers.
+
+[↑ Languages](#languages)
 
 ## miscellaneous
 
@@ -1408,7 +1398,7 @@
 
 * [automata/aicodeguide](https://github.com/automata/aicodeguide) - AI Code Guide is a roadmap to start coding with AI
 
-* [ClashConnectRules/Self-Configuration](https://github.com/ClashConnectRules/Self-Configuration) -
+* [ClashConnectRules/Self-Configuration](https://github.com/ClashConnectRules/Self-Configuration)
 
 * [Johnshall/Shadowrocket-ADBlock-Rules-Forever](https://github.com/Johnshall/Shadowrocket-ADBlock-Rules-Forever) - 提供多款 Shadowrocket 规则，拥有强劲的广告过滤功能。每日 8 时重新构建规则。
 
@@ -1418,7 +1408,7 @@
 
 * [ai4s-research/awesome-ai-for-science](https://github.com/ai4s-research/awesome-ai-for-science) - A curated list of awesome AI tools, libraries, papers, datasets, and frameworks that accelerate scientific discovery — from physics and chemistry to biology, materials, and beyond.
 
-* [EnzeD/vibe-coding](https://github.com/EnzeD/vibe-coding) -
+* [EnzeD/vibe-coding](https://github.com/EnzeD/vibe-coding)
 
 * [666OS/ClashMac](https://github.com/666OS/ClashMac) - Native Proxy Experience Built for macOS
 
@@ -1448,7 +1438,7 @@
 
 * [getActivity/EmojiPackage](https://github.com/getActivity/EmojiPackage) - 表情包资源合集，张张都是经典
 
-* [meituan-longcat/LongCat-Flash-Chat](https://github.com/meituan-longcat/LongCat-Flash-Chat) -
+* [meituan-longcat/LongCat-Flash-Chat](https://github.com/meituan-longcat/LongCat-Flash-Chat)
 
 * [YOYZHANG/design-material](https://github.com/YOYZHANG/design-material) - Design material for indie hackers
 
@@ -1472,7 +1462,7 @@
 
 * [pluwen/axure-cn](https://github.com/pluwen/axure-cn) - Chinese language file for Axure RP. Axure RP 简体中文语言包。支持 Axure 11、10、9。不定期更新。
 
-* [valeman/Awesome\_Math\_Books](https://github.com/valeman/Awesome_Math_Books) -
+* [valeman/Awesome\_Math\_Books](https://github.com/valeman/Awesome_Math_Books)
 
 * [lidangzzz/how-to-run-Q-and-A](https://github.com/lidangzzz/how-to-run-Q-and-A) - 立党润学笔记问答
 
@@ -1516,6 +1506,8 @@
 
 * [mlabonne/llm-course](https://github.com/mlabonne/llm-course) - Course to get into Large Language Models (LLMs) with roadmaps and Colab notebooks.
 
+[↑ Languages](#languages)
+
 ## Java
 
 * [simbasjungles/free-my-tv](https://github.com/simbasjungles/free-my-tv) - A fast, ad-free home screen for Google TV, LG webOS and Samsung Tizen. One button to undo.
@@ -1534,7 +1526,9 @@
 
 * [ageerle/ruoyi-ai](https://github.com/ageerle/ruoyi-ai) - Enterprise-grade AI agent framework with multi-provider LLM management, secure knowledge bases and high-precision RAG, visual workflow orchestration, and multi-agent coordination.
 
-* [houbb/sensitive-word](https://github.com/houbb/sensitive-word) -  👮‍♂️The sensitive word tool for java.(敏感词/违禁词/违法词/脏词。基于 DFA 算法实现的高性能 java 敏感词过滤工具框架。内置支持单词标签分类分级。请勿发布涉及政治、广告、营销、翻墙、违反国家法律法规等内容。高性能敏感词检测过滤组件，附带繁体简体互换，支持全角半角互换，汉字转拼音，模糊搜索等功能。)
+* [houbb/sensitive-word](https://github.com/houbb/sensitive-word) - 👮‍♂️The sensitive word tool for java.(敏感词/违禁词/违法词/脏词。基于 DFA 算法实现的高性能 java 敏感词过滤工具框架。内置支持单词标签分类分级。请勿发布涉及政治、广告、营销、翻墙、违反国家法律法规等内容。高性能敏感词检测过滤组件，附带繁体简体互换，支持全角半角互换，汉字转拼音，模糊搜索等功能。)
+
+[↑ Languages](#languages)
 
 ## Objective-C
 
@@ -1543,6 +1537,8 @@
 * [keycastr/keycastr](https://github.com/keycastr/keycastr) - KeyCastr, an open-source keystroke visualizer
 
 * [sveinbjornt/Platypus](https://github.com/sveinbjornt/Platypus) - Create native macOS applications from command line scripts.
+
+[↑ Languages](#languages)
 
 ## Dart
 
@@ -1553,6 +1549,8 @@
 * [Anxcye/anx-reader](https://github.com/Anxcye/anx-reader) - Featuring powerful AI capabilities and supporting various e-book formats, it makes reading smarter and more focused.
 
 * [localsend/localsend](https://github.com/localsend/localsend) - An open-source cross-platform alternative to AirDrop
+
+[↑ Languages](#languages)
 
 ## Shell
 
@@ -1582,9 +1580,13 @@
 
 * [yuaotian/go-cursor-help](https://github.com/yuaotian/go-cursor-help) - 解决Cursor在免费订阅期间出现以下提示的问题:  Your request has been blocked as our system has detected suspicious activity / You've reached your trial request limit.  /  Too many free trial accounts used on this machine.
 
+[↑ Languages](#languages)
+
 ## PowerShell
 
 * [zhaoxuya520/reverse-skill](https://github.com/zhaoxuya520/reverse-skill) - Reverse Engineering / Authorized Penetration Testing / Security Research Skill Router Pack AI-powered routing + On-demand toolchain bootstrapping + Self-evolving knowledge base  Supports Claude Code, Kiro, Cursor, Cline, and other AI coding clients 逆向/渗透/安全技能路由包 - AI 自动路由 + 按需自举工具链 + 自动进化经验库 | 支持 Claude Code / Kiro / Cursor / Cline 等代码 AI 客户端
+
+[↑ Languages](#languages)
 
 ## C\#
 
@@ -1598,9 +1600,13 @@
 
 * [TechieGuy12/FileWatcher](https://github.com/TechieGuy12/FileWatcher) - A file and folder monitor that can send notifications, perform actions, or execute a command when a file or folder is changed.
 
+[↑ Languages](#languages)
+
 ## Odin
 
 * [pluk-inc/markdown-preview](https://github.com/pluk-inc/markdown-preview) - A simple Markdown viewer for reading .md files
+
+[↑ Languages](#languages)
 
 ## Zig
 
@@ -1608,9 +1614,13 @@
 
 * [ghostty-org/ghostty](https://github.com/ghostty-org/ghostty) - 👻 Ghostty is a fast, feature-rich, and cross-platform terminal emulator that uses platform-native UI and GPU acceleration.
 
+[↑ Languages](#languages)
+
 ## CSS
 
 * [adamholter/hive-mind-landing-page](https://github.com/adamholter/hive-mind-landing-page) - CHORUS Hive Mind landing page — source, prompts, frontend skills, generated design reference, and sanitized Codex build trace
+
+[↑ Languages](#languages)
 
 ## C
 
@@ -1628,6 +1638,8 @@
 
 * [karpathy/llama2.c](https://github.com/karpathy/llama2.c) - Inference Llama 2 in one file of pure C
 
+[↑ Languages](#languages)
+
 ## Jupyter Notebook
 
 * [Visualize-ML/Linear-Algebra-Made-Easy---Learn-with-Python-and-Visualization](https://github.com/Visualize-ML/Linear-Algebra-Made-Easy---Learn-with-Python-and-Visualization) - ”数学不难“  之  《线性代数不难》上下册，66话题完册；欢迎批评指正
@@ -1638,7 +1650,7 @@
 
 * [anthropics/prompt-eng-interactive-tutorial](https://github.com/anthropics/prompt-eng-interactive-tutorial) - Anthropic's Interactive Prompt Engineering Tutorial
 
-* [ctlllll/gpt-oss-reverse-engineering](https://github.com/ctlllll/gpt-oss-reverse-engineering) -
+* [ctlllll/gpt-oss-reverse-engineering](https://github.com/ctlllll/gpt-oss-reverse-engineering)
 
 * [cfgranda/ps4ds](https://github.com/cfgranda/ps4ds) - Probability and Statistics for Data Science: A self-contained introduction to probability and statistics for data science, including a free pdf, 103 Python notebooks using 23 real-world datasets, 118 videos with slides, and solutions to 200 exercises
 
@@ -1666,6 +1678,8 @@
 
 * [naklecha/llama3-from-scratch](https://github.com/naklecha/llama3-from-scratch) - llama3 implementation one matrix multiplication at a time
 
+[↑ Languages](#languages)
+
 ## MDX
 
 * [wasp-lang/open-saas](https://github.com/wasp-lang/open-saas) - A 100% free modern JS SaaS boilerplate (React, NodeJS, Prisma). Full-featured: Auth (email, google, github, slack, MS), Email sending, Background jobs, Landing page, Payments (Stripe, Polar.sh), Shadcn UI, S3 file upload. AI-ready with tailored AGENTS.md, skills, and Claude Code plugin. One cmd deploy. Powered by Wasp full-stack framework.
@@ -1674,9 +1688,13 @@
 
 * [erweixin/langshift.dev](https://github.com/erweixin/langshift.dev) - 🌍 Programming language learning platform for developers. Master new languages through comparison learning. Interactive editor, performance monitoring, multi-language support.
 
+[↑ Languages](#languages)
+
 ## MATLAB
 
 * [matlab/matlab-agentic-toolkit](https://github.com/matlab/matlab-agentic-toolkit) - The MATLAB Agentic Toolkit brings proven MATLAB capabilities to AI agents, making engineering and scientific workflows agent-ready.
+
+[↑ Languages](#languages)
 
 ## C++
 
@@ -1702,15 +1720,21 @@
 
 * [draios/sysdig](https://github.com/draios/sysdig) - Linux system exploration and troubleshooting tool with first class support for containers
 
+[↑ Languages](#languages)
+
 ## PHP
 
 * [lizhipay/acg-faka](https://github.com/lizhipay/acg-faka) - 个人发卡源码，发卡系统，二次元发卡系统，二次元发卡源码，发卡程序，动漫发卡，PHP发卡源码，异次元发卡
 
 * [filamentphp/filament](https://github.com/filamentphp/filament) - An open-source framework for building polished, maintainable business software with Laravel.
 
+[↑ Languages](#languages)
+
 ## Astro
 
 * [bbylw/ui-ux-pro-max-skill-cn](https://github.com/bbylw/ui-ux-pro-max-skill-cn) - UI/UX Pro Max 一款 AI skill，为跨多种平台与框架构建专业级 UI/UX 提供设计智能。
+
+[↑ Languages](#languages)
 
 ## TeX
 
@@ -1720,20 +1744,30 @@
 
 * [SLAM-Handbook-contributors/slam-handbook-public-release](https://github.com/SLAM-Handbook-contributors/slam-handbook-public-release) - Release repo for our SLAM Handbook
 
+[↑ Languages](#languages)
+
 ## Vue
 
 * [unovue/inspira-ui](https://github.com/unovue/inspira-ui) - Build beautiful website using Vue & Nuxt.
 
 * [liu-ziting/what-to-eat](https://github.com/liu-ziting/what-to-eat) - 一饭封神：一个基于 AI 的智能菜谱生成平台，支持中华八大菜系 + 国际料理，提供营养分析、酒水推荐、菜谱效果图生成等全方位烹饪指导。
 
+[↑ Languages](#languages)
+
 ## Scala
 
 * [joernio/joern](https://github.com/joernio/joern) - Open-source code analysis platform for C/C++/Java/Binary/Javascript/Python/Kotlin based on code property graphs. Discord https://discord.gg/vv4MH284Hc
+
+[↑ Languages](#languages)
 
 ## Less
 
 * [MadMaxChow/VLOOK](https://github.com/MadMaxChow/VLOOK) - VLOOK™ 是优雅好用的 Typora/Markdown 主题包和排版增强插件。  VLOOK™ is an elegant and practical THEME PACKAGE × TYPESETTING PLUS for Typora/Markdown
 
+[↑ Languages](#languages)
+
 ## LLVM
 
 * [llvm/llvm-project](https://github.com/llvm/llvm-project) - The LLVM Project is a collection of modular and reusable compiler and toolchain technologies.
+
+[↑ Languages](#languages)

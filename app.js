@@ -1,5 +1,5 @@
 import { Library } from './lib/library.mjs?v=37a7351a6e55';
-import { bindSearch, bindScrolling, rememberPosition, restorePosition, suggestRelaxation } from './lib/browse.mjs?v=0bf0eabd0c94';
+import { bindSearch, bindScrolling, rememberPosition, restorePosition, suggestRelaxation } from './lib/browse.mjs?v=de90a951951d';
 import { findMatches } from './lib/search.mjs?v=3dd61950a10c';
 import { collections, groupsFor, relatedProjects } from './lib/discovery.mjs?v=3c574993bb73';
 import {
@@ -256,7 +256,7 @@ export class CatalogApp {
       this.refreshResults();
     });
     ui.discover.addEventListener('click', () => {
-      const { filtered } = this.getDerivedRepositories();
+      const { filtered } = this.matchRepositories();
       if (filtered.length) this.showDetails(filtered[Math.floor(Math.random() * filtered.length)]);
     });
     ui.bookmarks.addEventListener('click', () => {
@@ -610,14 +610,24 @@ export class CatalogApp {
     this.elements.collectionStats.textContent = `${this.state.repositories.length} ${repositoryLabel} across ${languageCount} ${languageLabel}`;
   }
 
-  getDerivedRepositories() {
-    const collection = this.state.repositories.filter(repo =>
-      (!this.savedOnly || this.bookmarks.has(repo.id) && (!this.library.stage || this.library.notes.get(repo.id)?.status === this.library.stage))
-      && (!this.library.active || this.library.active.entries.has(repo.fullName))
-      && (!this.tag || repo.topics.includes(this.tag))
-      && (!this.topic || groupsFor(repo).includes(this.topic)));
-    const pool = filterRepositories(collection, { language: this.state.language });
+  matchRepositories({
+    savedOnly = this.savedOnly, stage = this.library.stage, active = this.library.active,
+    tag = this.tag, topic = this.topic, language = this.state.language,
+  } = {}) {
+    const collection = this.state.repositories.filter(repo => {
+      if (savedOnly && !this.bookmarks.has(repo.id)) return false;
+      if (savedOnly && stage && this.library.notes.get(repo.id)?.status !== stage) return false;
+      if (active && !active.entries.has(repo.fullName)) return false;
+      if (tag && !repo.topics.includes(tag)) return false;
+      return !topic || groupsFor(repo).includes(topic);
+    });
+    const pool = filterRepositories(collection, { language });
     const { items: filtered, fuzzy } = findMatches(pool, { query: this.state.query });
+    return { filtered, pool, fuzzy };
+  }
+
+  getDerivedRepositories() {
+    const { filtered, pool, fuzzy } = this.matchRepositories();
     const sorted = sortRepositories(filtered, this.state.sort);
     const page = paginateRepositories(sorted, this.state.page);
     return { filtered, sorted, pool, fuzzy, ...page };

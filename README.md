@@ -1,76 +1,60 @@
-# Awesome Stars
+<p align="center">
+  <a href="https://doithoo.github.io/awesome-stars/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/artwork/night.webp">
+      <img src=".github/artwork/day.webp" width="100%" alt="Awesome Stars · Open source worth a second look.">
+    </picture>
+  </a>
+</p>
 
-A searchable, responsive catalog of repositories starred by Doithoo. The public UI is in English and the catalog updates every six hours.
+<p align="center">
+  <strong><a href="https://doithoo.github.io/awesome-stars/">Open catalog ↗</a></strong> &nbsp; · &nbsp;
+  <a href="data.md">Browse by language</a> &nbsp; · &nbsp;
+  <a href="docs/development.md">Developer guide</a> &nbsp; · &nbsp;
+  <a href="README.zh-CN.md">中文</a>
+</p>
 
-[Live site](https://doithoo.github.io/awesome-stars/) | [Source](https://github.com/Doithoo/awesome-stars) | [MIT License](LICENSE) | [中文](README.zh-CN.md)
+## Curated collections
 
-## Overview
+Explore [Doithoo’s GitHub stars](https://github.com/Doithoo?tab=stars) by topic. Each pick comes with a reading tip, from how a dashboard uses space to how nanoGPT trains a model.
 
-Browse Doithoo's GitHub stars in a responsive three-column grid or a compact list. Both themes use locally bundled illustrations and Geist type. Catalog updates are scheduled every six hours.
+<p align="center">
+  <a href="https://doithoo.github.io/awesome-stars/?collection=interfaces"><img src=".github/artwork/interfaces.webp" width="264" alt="Beautiful Interfaces"></a> &nbsp;
+  <a href="https://doithoo.github.io/awesome-stars/?collection=motion"><img src=".github/artwork/motion.webp" width="264" alt="Motion &amp; Interaction"></a> &nbsp;
+  <a href="https://doithoo.github.io/awesome-stars/?collection=mac"><img src=".github/artwork/mac.webp" width="264" alt="Built for Mac"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=tiny"><img src=".github/artwork/tiny.webp" width="264" alt="Tiny but Brilliant"></a> &nbsp;
+  <a href="https://doithoo.github.io/awesome-stars/?collection=reading"><img src=".github/artwork/reading.webp" width="264" alt="Learn by Reading"></a> &nbsp;
+  <a href="https://doithoo.github.io/awesome-stars/?collection=taste"><img src=".github/artwork/taste.webp" width="264" alt="AI with Taste"></a>
+</p>
 
-## Features
+## Explore the catalog
 
-- Browse 24 projects per page. Use the arrow buttons, the left and right arrow keys or the numbered pages. Select an ellipsis on desktop or tap the page indicator on mobile to jump. Changing filters or sorting starts at page 1.
-- Choose **Resume** on the home page to return to the last project and its filters. The project ID survives page shifts when new stars arrive. Older bookmarks with only a page number still work.
-- Press `/` to search descriptions, names, owners, topics and languages. Combine Chinese and English terms with spaces. Exact and synonym matches take priority over typo correction. Use the arrow keys and Enter to choose a suggestion. Focus the empty search field to clear recent searches.
-- Use six overlapping keyword filters to narrow the catalog. **Collections** also has six curated reading lists and supports custom private collections. Open a project and expand **Add to collection** to include a short reason.
-- Select the metallic star for a random matching project. Open the card for details, use left and right arrows to browse, and press `Esc` to return. Tags explore this catalog. Related projects use shared topics, use cases and curated lists.
-- Project previews include selected site thumbnails, motion clips, CLI examples and local artwork. Website images are snapshots. Open **Live Preview** for the current project site. **Read README** requests the public README directly from GitHub and shows a text excerpt with a link to the full file.
-- Bookmarks support private notes and reading status. **Export backup** saves bookmarks, notes and personal collections as JSON. Removing a bookmark retains its note for later use. These data, recent searches, viewed projects and preferences stay in this browser. Clearing site storage erases them. Filter links omit note contents and bookmarked IDs.
-- Accessible loading, empty, error, and retry states.
-- Safe rendering through DOM APIs and an explicit URL policy.
-- Automated catalog generation, CI checks, and GitHub Pages delivery.
+Press <kbd>/</kbd> to search for [clipboard](https://doithoo.github.io/awesome-stars/?q=clipboard) or [剪贴板](https://doithoo.github.io/awesome-stars/?q=剪贴板), then narrow the results by language. For a surprise, click the metallic star to open a random match.
 
-## Architecture
+Open a project and use <kbd>←</kbd> <kbd>→</kbd> to compare neighbors. Press <kbd>Esc</kbd> to return. **Read README** fetches a public excerpt from GitHub on demand. **Live Preview** opens the project’s website so you can see what’s changed since the screenshot.
 
-- `index.html` and `styles.css`: semantic shell and responsive visual system.
-- `app.js`: loading, filtering, sorting, and pagination controller.
-- `lib/catalog.mjs`: data normalization and catalog queries.
-- `lib/discovery.mjs` groups repositories, selects cover styles and ranks related projects.
-- `lib/view.mjs`: safe DOM construction for repository content.
-- `data.json` and `data.md`: generated browser data and Markdown catalog. Each public repository's `starred_order` preserves its original GitHub API position so recently starred order remains accurate across language groups.
-- `scripts/update-awesome-list.mjs`: authenticated star reader and atomic generator.
-- `.github/workflows/main.yml` and `.github/workflows/static.yml`: update, test, and Pages automation.
+<details>
+<summary>Preview the project reader</summary>
 
-The modular frontend keeps data, state, and rendering separate. README text and other untrusted fields are rendered through DOM text nodes.
+[![Designme preview with a reading prompt, Chinese introduction and related projects](.github/artwork/reader.webp)](https://doithoo.github.io/awesome-stars/?collection=interfaces)
 
-### Editorial assets
+</details>
 
-The mappings in `lib/previews.mjs` and `lib/introductions.mjs` use repository names and are maintained separately from the star sync. Use a fresh content-based filename when replacing a thumbnail in `assets/previews/`. The project websites linked from each card are the sources of the corresponding screenshots. For RustFS the source was the site root. Designme and mdxcn also include examples from their library and documentation. Third-party screenshots, logos and interfaces remain the property of their respective creators. New repositories fall back to their GitHub description and a local cover until curated.
+### Keep a reading list
 
-## Local development
+Bookmark a project, jot down what you want to learn and mark it **To read**, **Studying** or **Reviewed**. Use **Add to collection** to group projects privately. On your next visit, **Resume** finds the same project even if new stars have moved it to another page.
 
-CI and automated tests target Node.js 22; use a compatible current Node.js release for local development:
+Bookmarks, notes, private collections and history stay in this browser. Removing a bookmark keeps its note. Before clearing site data, use **Bookmarks → Export backup** to save a JSON copy.
 
-```bash
+## Run locally
+
+Use Node.js 22 from the repository root. The public catalog is included, so you can preview the site without a token.
+
+```sh
 npm ci
 npm run preview
 ```
 
-Open `http://127.0.0.1:4173`. `npm run dev` serves port 3000. The npm scripts resolve the lockfile-pinned local `serve` dependency.
+Open the [local preview](http://127.0.0.1:4173/). The English UI supports English and Chinese searches. GitHub Actions schedules a public catalog refresh every six hours.
 
-After editing frontend assets, run `npm run assets:version` and commit the updated references. The script hashes images and modules before their importers so returning visitors load the matching files. `npm test` checks these hashes. Scheduled catalog updates leave them unchanged.
-
-## Update and deployment
-
-Set `Settings > Pages > Source` to GitHub Actions and enable Actions. `Update awesome list` runs automatically every six hours and can also be dispatched manually. After its test gate, that workflow's scoped `GITHUB_TOKEN` commits refreshed `data.json` and `data.md`. Separately, `Deploy static content to Pages` repeats the test gate and uses least-privilege Pages write permission plus OIDC deployment authentication to publish the default branch.
-
-## API token security
-
-Create an Actions repository secret named `API_TOKEN`. Token types and GitHub UI labels can vary; configure only the minimum user-level `Starring: read` access required to read the user's stars. A fine-grained PAT needs no repository contents, repository write, Workflow, or private-repository access. Never expose the secret in source, logs, screenshots, issues, or build artifacts.
-
-As defense in depth, the generator publishes only API entries explicitly marked public; private, internal, or unknown metadata is omitted automatically. The token must still have no private-repository access. All generated output in `data.json` and `data.md` is publicly committed and published by the site, so treat every generated field as public information.
-
-## Testing
-
-```bash
-npm ci
-npx playwright install chromium
-npm run test:all
-```
-
-Alternatively, run `npm test` for generation, catalog logic, safe rendering, structure, and workflow contracts, or `npm run test:e2e` for Chromium browser coverage.
-
-## License
-
-Licensed under the [MIT License](LICENSE).
+[Development and deployment](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)

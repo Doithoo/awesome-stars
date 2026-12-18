@@ -2,25 +2,10 @@
 // also invalidates the entry point that references it.
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
+import { references } from './site-files.mjs';
 
 const root = new URL('../', import.meta.url);
 const check = process.argv.includes('--check');
-const references = {
-  'lib/discovery.mjs': ['./collections.mjs'],
-  'lib/reader.mjs': ['./previews.mjs'],
-  'lib/library.mjs': ['./collections.mjs', './previews.mjs'],
-  'lib/search.mjs': ['./introductions.mjs'],
-  'lib/catalog.mjs': ['./search.mjs'],
-  'lib/browse.mjs': ['./library.mjs', './search.mjs', './catalog.mjs'],
-  'lib/view.mjs': ['./introductions.mjs', './reader.mjs', './catalog.mjs', './discovery.mjs'],
-  'app.js': ['./lib/library.mjs', './lib/browse.mjs', './lib/search.mjs', './lib/catalog.mjs', './lib/discovery.mjs', './lib/view.mjs'],
-  'styles.css': [
-    'assets/geist.woff2', 'assets/star.webp', 'assets/glint.webp', 'assets/signal.webp',
-    'assets/terrain.webp', 'assets/dawn.webp', 'assets/plasma.webp', 'assets/silk.webp', 'assets/mist.webp',
-  ],
-  'index.html': ['app.js', 'styles.css', 'assets/favicon.svg', 'assets/geist.woff2'],
-};
-
 for (const [file, assets] of Object.entries(references)) {
   const url = new URL(file, root);
   const original = await readFile(url, 'utf8');

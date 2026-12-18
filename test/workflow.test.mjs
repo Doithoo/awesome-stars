@@ -132,7 +132,7 @@ if git diff --cached --quiet; then
   exit 0
 fi
 
-git commit -m "chore(updates): update starred repositories"
+git commit -m "chore(updates): Update starred repositories"
 git push
 `,
   );
@@ -169,6 +169,8 @@ test('Pages workflow gates tests and deployment and applies least privilege', as
     'Install dependencies',
     'Install Chromium',
     'Test generator and UI',
+    'Build static site',
+    'Upload artifact',
   ]);
   assert.deepEqual(step(testJob, 'Checkout').with, {
     'persist-credentials': false,
@@ -197,16 +199,12 @@ test('Pages workflow gates tests and deployment and applies least privilege', as
     name: 'github-pages',
     url: '${{ steps.deployment.outputs.page_url }}',
   });
+  assert.equal(step(testJob, 'Build static site').run, 'npm run build');
+  assert.deepEqual(step(testJob, 'Upload artifact').with, { path: 'dist' });
   assert.deepEqual(deploy.steps.map(({ name }) => name), [
-    'Checkout',
     'Setup Pages',
-    'Upload artifact',
     'Deploy to GitHub Pages',
   ]);
-  assert.deepEqual(step(deploy, 'Checkout').with, {
-    'persist-credentials': false,
-  });
-  assert.deepEqual(step(deploy, 'Upload artifact').with, { path: '.' });
   assert.equal(step(deploy, 'Deploy to GitHub Pages').id, 'deployment');
 });
 
@@ -231,10 +229,9 @@ test('workflows use only the approved official actions at exact locations pinned
     { workflow: 'main', path: 'jobs.update.steps.1', action: 'actions/setup-node' },
     { workflow: 'static', path: 'jobs.test.steps.0', action: 'actions/checkout' },
     { workflow: 'static', path: 'jobs.test.steps.1', action: 'actions/setup-node' },
-    { workflow: 'static', path: 'jobs.deploy.steps.0', action: 'actions/checkout' },
-    { workflow: 'static', path: 'jobs.deploy.steps.1', action: 'actions/configure-pages' },
-    { workflow: 'static', path: 'jobs.deploy.steps.2', action: 'actions/upload-pages-artifact' },
-    { workflow: 'static', path: 'jobs.deploy.steps.3', action: 'actions/deploy-pages' },
+    { workflow: 'static', path: 'jobs.test.steps.6', action: 'actions/upload-pages-artifact' },
+    { workflow: 'static', path: 'jobs.deploy.steps.0', action: 'actions/configure-pages' },
+    { workflow: 'static', path: 'jobs.deploy.steps.1', action: 'actions/deploy-pages' },
   ]);
 });
 
