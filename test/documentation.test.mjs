@@ -75,7 +75,10 @@ test('both languages cover setup, sync, token scope and deployment', async () =>
     assert.match(documentation, /npm ci\s*\n+npx playwright install chromium\s*\n+npm run test:all/);
     assert.match(documentation, /repository contents[^\n]*(?:not required|no access)|不需要[^\n]*仓库内容/i);
     assert.match(documentation, /no access to private repositor|不需要[^\n]*私有仓库/i);
-    assert.match(documentation, /English UI|界面.*英文/i);
+    for (const name of ['English', '简体中文', '繁體中文', '日本語', '한국어', 'Español']) {
+      assert.ok(documentation.includes(name), guide + ' missing ' + name);
+    }
+    assert.match(documentation, /browser language|浏览器语言/);
     assert.doesNotMatch(documentation, /mawesome/i);
     assert.doesNotMatch(documentation, /(?:ik\.imagekit\.io|githubusercontent\.com)\/[^\s)]*(?:ton|ngw)/i);
     assert.doesNotMatch(documentation, /(?:add|grant|enable|increase|增加|授予|开启)[^\n]*(?:private repositor|私有仓库)/i);

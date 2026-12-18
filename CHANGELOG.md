@@ -7,7 +7,8 @@
 ### Added
 
 - Browse curated collections directly from the English and Chinese READMEs. The [Markdown catalog](data.md) includes group counts, an alphabetical language index and return links.
-- Search in Chinese or English, see suggestions and broaden a search when it returns no results.
+- Choose English, Simplified Chinese, Traditional Chinese, Japanese, Korean or Spanish in the catalog and reader. Switch languages without losing a draft, filters or README position.
+- Read localized notes for every curated pick. Search with multilingual synonyms, see suggestions and broaden a search when it returns no results.
 - Compare screenshots and motion previews, read README excerpts and explore related projects without leaving the catalog.
 - Save private collections, reading status and notes in the browser. Export them with bookmarks as JSON.
 

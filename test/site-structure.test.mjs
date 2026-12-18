@@ -1356,15 +1356,15 @@ test('safe DOM view enforces URL policy inside link and image sinks', async () =
 
   assert.match(
     source,
-    /secureExternalLink\(\s*['"]repository-name['"]\s*,\s*repository\.repositoryUrl\s*,\s*\{\s*label\s*:\s*`View \$\{fullName\} on GitHub`\s*,\s*githubOnly\s*:\s*true\s*,?\s*\}\s*,?\s*\)/,
+    /secureExternalLink\(\s*['"]repository-name['"]\s*,\s*repository\.repositoryUrl\s*,\s*\{\s*label\s*:\s*t\('View \{name\} on GitHub', \{ name: fullName \}\)\s*,\s*githubOnly\s*:\s*true\s*,?\s*\}\s*,?\s*\)/,
   );
   assert.match(
     source,
-    /secureExternalLink\(\s*['"]repository-owner['"]\s*,\s*owner\.profileUrl\s*,\s*\{\s*label\s*:\s*`View \$\{login\} on GitHub`\s*,\s*githubOnly\s*:\s*true\s*,?\s*\}\s*,?\s*\)/,
+    /secureExternalLink\(\s*['"]repository-owner['"]\s*,\s*owner\.profileUrl\s*,\s*\{\s*label\s*:\s*t\('View \{name\} on GitHub', \{ name: login \}\)\s*,\s*githubOnly\s*:\s*true\s*,?\s*\}\s*,?\s*\)/,
   );
   assert.match(
     source,
-    /secureExternalLink\(\s*['"]repository-homepage['"]\s*,\s*repository\.homepage\s*,\s*\{\s*label\s*:\s*`Visit the \$\{fullName\} homepage`\s*,\s*githubOnly\s*:\s*false\s*,?\s*\}\s*,?\s*\)/,
+    /secureExternalLink\(\s*['"]repository-homepage['"]\s*,\s*repository\.homepage\s*,\s*\{\s*label\s*:\s*t\('Visit the \{name\} homepage', \{ name: fullName \}\)\s*,\s*githubOnly\s*:\s*false\s*,?\s*\}\s*,?\s*\)/,
   );
   assert.doesNotMatch(
     source,

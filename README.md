@@ -29,6 +29,10 @@ Explore [Doithoo’s GitHub stars](https://github.com/Doithoo?tab=stars) by topi
 
 ## Explore the catalog
 
+The catalog follows your browser language. Use the globe in the header or project reader to choose English, 简体中文, 繁體中文, 日本語, 한국어 or Español. Your choice stays in this browser. Switching keeps your filters, page and reading position.
+
+All six collections include localized reading tips. Japanese, Korean and Spanish summaries cover the curated picks and selected other projects. When a summary is unavailable, the catalog shows English or the original description. README excerpts stay in the author's language.
+
 Press <kbd>/</kbd> to search for [clipboard](https://doithoo.github.io/awesome-stars/?q=clipboard) or [剪贴板](https://doithoo.github.io/awesome-stars/?q=剪贴板), then narrow the results by language. For a surprise, click the metallic star to open a random match.
 
 Open a project and use <kbd>←</kbd> <kbd>→</kbd> to compare neighbors. Press <kbd>Esc</kbd> to return. **Read README** fetches a public excerpt from GitHub on demand. **Live Preview** opens the project’s website so you can see what’s changed since the screenshot.
@@ -55,6 +59,6 @@ npm ci
 npm run preview
 ```
 
-Open the [local preview](http://127.0.0.1:4173/). The English UI supports English and Chinese searches. GitHub Actions schedules a public catalog refresh every six hours.
+Open the [local preview](http://127.0.0.1:4173/). GitHub Actions schedules a public catalog refresh every six hours.
 
 [Development and deployment](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)

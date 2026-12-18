@@ -6,7 +6,7 @@
 
 CI 使用 Node.js 22。进入项目根目录，依次运行 `npm ci` 和 `npm run preview`，打开 [127.0.0.1:4173](http://127.0.0.1:4173/)。所有预览命令都只监听本机地址。`npm run dev` 和 `npm start` 使用 3000 端口，`npm run serve` 使用 8000 端口。
 
-打开 `/?collection=interfaces` 检查精选专题。清空筛选后，按 <kbd>/</kbd> 输入「剪贴板」试试搜索。搜索支持空格分词、中英文同义词和英文拼写纠错。每页展示 24 个项目，电脑上点省略号、手机上点当前页码即可跳页。
+打开 `/?collection=interfaces` 检查精选专题。清空筛选后，按 <kbd>/</kbd> 输入「剪贴板」试试搜索。搜索支持空格分词、多语言同义词和英文拼写纠错。每页展示 24 个项目，电脑上点省略号、手机上点当前页码即可跳页。
 
 ## 按任务找代码
 
@@ -19,6 +19,14 @@ CI 使用 Node.js 22。进入项目根目录，依次运行 `npm ci` 和 `npm ru
 | 专题、封面与中文介绍 | [阅读提示](../lib/collections.mjs)、[预览映射](../lib/previews.mjs) 和 [中文简介](../lib/introductions.mjs) |
 
 [生成脚本](../scripts/update-awesome-list.mjs) 一起更新 [data.json](../data.json) 和 [data.md](../data.md)。每条公开记录的 `starred_order` 保留 GitHub API 返回的原始位置，便于跨语言分组还原收藏顺序。浏览器读取 JSON，通过 DOM 文本节点显示外部内容。只有展开 README 时才会请求原文。
+
+## 维护多语言内容
+
+[语言菜单](../lib/locale-menu.mjs) 读取浏览器语言或本地的 `awesome-stars.locale` 偏好。[语言模块](../lib/i18n.mjs) 按需加载译文并格式化数字和日期。网址中的 `lang` 始终用于筛选编程语言。
+
+用英文原句作为键，在 [en.json](../locales/en.json) 和其他五份译文中同步添加条目，保留 `{name}` 等占位符。英文界面直接显示源码中的原句。静态控件在语言菜单里绑定，动态文案调用 `t()`。用户输入、筛选值、阅读状态标识和仓库名应保持原样。
+
+新增精选项目时，将阅读提示写入六份词典，并以完整仓库名为键，在[中文简介](../lib/introductions.mjs)和各份 `locales/summaries.*.json` 中补充简介。缺少英文描述时可在[英文简介](../lib/english.mjs)中补充。测试前运行 `npm run assets:version`。
 
 ## 验证修改
 

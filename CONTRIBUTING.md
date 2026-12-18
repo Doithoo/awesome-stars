@@ -13,7 +13,7 @@ The catalog follows [Doithoo’s public stars](https://github.com/Doithoo?tab=st
 1. Use the exact `owner/repository` key from [data.json](data.json). Keep manual edits in [collections](lib/collections.mjs), [Chinese introductions](lib/introductions.mjs) or [previews](lib/previews.mjs) so they survive the next sync.
 2. Point readers at something specific. For example, “Compare how the calendar and task cards show busy states.” Keep descriptions useful when a project’s star count changes.
 3. Use a new content-based filename for each replacement WebP in `assets/previews/`. Reference its basename in the preview map. Check the card and reader on a narrow screen. Projects without a preview use local artwork.
-4. When adding or renaming a collection, update the linked artwork in both [English](README.md) and [Chinese](README.zh-CN.md). Keep the collection ID stable for shared links.
+4. When adding or renaming a collection, update the linked artwork in both [English](README.md) and [Chinese](README.zh-CN.md). Keep the collection ID stable for shared links. Follow the [translation guide](docs/development.md#translate-a-message) for titles, reading tips and summaries.
 
 ## Verify a patch
 

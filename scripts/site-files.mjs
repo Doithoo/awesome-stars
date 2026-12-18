@@ -3,14 +3,20 @@ import { previews } from '../lib/previews.mjs';
 
 // Dependencies precede their importers so hashes propagate to index.html.
 export const references = {
+  'lib/i18n.mjs': [
+    '../locales/zh-CN.json', '../locales/zh-TW.json', '../locales/ja.json',
+    '../locales/ko.json', '../locales/es.json', '../locales/summaries.zh-TW.json',
+    '../locales/summaries.ja.json', '../locales/summaries.ko.json', '../locales/summaries.es.json',
+  ],
+  'lib/locale-menu.mjs': ['./i18n.mjs'],
   'lib/discovery.mjs': ['./collections.mjs'],
-  'lib/reader.mjs': ['./previews.mjs'],
-  'lib/library.mjs': ['./collections.mjs', './previews.mjs'],
-  'lib/search.mjs': ['./introductions.mjs'],
-  'lib/catalog.mjs': ['./search.mjs'],
-  'lib/browse.mjs': ['./library.mjs', './search.mjs', './catalog.mjs'],
-  'lib/view.mjs': ['./introductions.mjs', './reader.mjs', './catalog.mjs', './discovery.mjs'],
-  'app.js': ['./lib/library.mjs', './lib/browse.mjs', './lib/search.mjs', './lib/catalog.mjs', './lib/discovery.mjs', './lib/view.mjs'],
+  'lib/reader.mjs': ['./i18n.mjs', './previews.mjs'],
+  'lib/library.mjs': ['./i18n.mjs', './collections.mjs', './previews.mjs'],
+  'lib/search.mjs': ['./english.mjs', './introductions.mjs'],
+  'lib/catalog.mjs': ['./i18n.mjs', './search.mjs'],
+  'lib/browse.mjs': ['./i18n.mjs', './library.mjs', './search.mjs', './catalog.mjs'],
+  'lib/view.mjs': ['./english.mjs', './i18n.mjs', './introductions.mjs', './reader.mjs', './catalog.mjs', './discovery.mjs'],
+  'app.js': ['./lib/locale-menu.mjs', './lib/i18n.mjs', './lib/library.mjs', './lib/browse.mjs', './lib/search.mjs', './lib/catalog.mjs', './lib/discovery.mjs', './lib/view.mjs'],
   'styles.css': [
     'assets/geist.woff2', 'assets/star.webp', 'assets/glint.webp', 'assets/signal.webp',
     'assets/terrain.webp', 'assets/dawn.webp', 'assets/plasma.webp', 'assets/silk.webp', 'assets/mist.webp',

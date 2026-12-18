@@ -92,7 +92,7 @@ svg {
 #savedCount { font-size: 12px; padding: 1px 6px; color: var(--accent); background: var(--soft); border-radius: 6px; }
 .icon-button { justify-content: center; border-radius: 8px; width: 36px; height: 36px; flex: none; }
 .icon-button:hover, .view-switch button:hover { background: var(--hover); color: var(--ink); }
-#themeToggle { margin-left: auto; margin-right: -12px; }
+#themeToggle { margin-right: -12px; }
 #themeToggle svg { width: 19px; height: 19px; }
 .profile-link { gap: 8px; padding: 8px 13px; background: var(--ink); color: var(--canvas); border-radius: 9px; font-size: 13px; }
 .profile-link:hover { opacity: .84; }
@@ -944,6 +944,86 @@ summary:hover { color: var(--accent); }
 @media (max-width: 560px) {
   .detail-nav { padding-inline: 10px; gap: 2px; }
   .detail-nav #feedback span { position: absolute; clip-path: inset(50%); }
-  .detail-nav:has(#feedback:not([hidden])) #backDetails:not([hidden]) + #detailPosition { display: none; }
+  .detail-nav:has(#feedback:not([hidden])) #backDetails:not([hidden]) ~ #detailPosition { display: none; }
   #backDetails { margin-right: auto; }
 }
+
+/* Interface language is independent of the programming language filter. */
+:root:lang(zh-CN) { font-family: Geist, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
+:root:lang(zh-TW) { font-family: Geist, "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+:root:lang(ja) { font-family: Geist, "Hiragino Sans", "Yu Gothic", system-ui, sans-serif; }
+:root:lang(ko) { font-family: Geist, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; word-break: keep-all; }
+:root:is(:lang(zh),:lang(ko),:lang(ja)) :is(h1, #libraryTitle, .shelf strong, #collectionsHeading) {
+  letter-spacing: -.025em;
+  line-height: 1.25;
+}
+#localeToggle { margin-left: auto; margin-right: -20px; }
+.locale-trigger svg { width: 19px; height: 19px; }
+.locale-trigger[aria-expanded=true] { color: var(--accent); background: var(--soft); }
+#localePanel {
+  position: fixed; inset: var(--top, 70px) auto auto var(--left, 12px); margin: 0; width: 254px;
+  max-height: calc(100dvh - 16px); border: 1px solid var(--line); padding: 7px;
+  box-shadow: var(--shadow), 0 14px 46px #080d2526; border-radius: 16px;
+  overscroll-behavior: contain;
+}
+#localePanel::backdrop { background: transparent; backdrop-filter: none; }
+#localePanel header { display: flex; align-items: center; justify-content: space-between; padding: 0 3px 4px 12px; }
+#localeHeading { font-size: 13px; font-weight: 550; color: var(--muted); }
+#localePanel header .icon-button { width: 32px; height: 32px; }
+#localeChoices button {
+  display: flex; align-items: center; width: 100%; border-radius: 9px; padding: 0 12px;
+  min-height: 38px; gap: 8px; font-weight: 500; text-align: left;
+}
+#localeChoices small { color: var(--muted); font-size: 12px; }
+#localeChoices button:hover { background: var(--hover); }
+#localeChoices button:focus-visible { outline-offset: -2px; }
+#localeChoices button:first-child { margin-bottom: 11px; position: relative; }
+#localeChoices button:first-child::before {
+  content: ""; position: absolute; bottom: -6px; left: 10px; right: 10px; border-bottom: 1px solid var(--line);
+}
+#localeChoices [aria-pressed=true] { color: var(--accent); background: var(--soft); }
+#localeChoices [aria-pressed=true]::after {
+  content: ""; margin-left: auto; width: 6px; height: 11px; border: solid currentColor;
+  border-width: 0 2px 2px 0; transform: translate(-3px,-1px) rotate(45deg);
+}
+#localeError { color: var(--body); padding: 8px 12px; font-size: 13px; }
+#detailLocale { color: var(--muted); }
+.original p { white-space: pre-line; overflow-wrap: anywhere; }
+@media (max-width: 1160px) {
+  :root:is(:lang(es),:lang(ja),:lang(ko)) :is(#quickFilters,#allTopics) { display: none; }
+  :root:is(:lang(es),:lang(ja),:lang(ko)) .topic-picker { display: flex; }
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .site-nav { gap: 14px; }
+  #localeToggle { margin-right: -9px; }
+  .brand-link { margin-right: 0; }
+  .profile-link span, .profile-link svg:last-child { display: none; }
+}
+@media (max-width: 760px) {
+  #localeToggle { margin: 0; }
+  #localePanel {
+    inset: auto 0 0; width: 100%; max-width: none; max-height: 88dvh;
+    padding: 12px 14px max(16px, env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0;
+    animation: reveal-languages .18s ease-out;
+  }
+  #localePanel::backdrop { background: #06081365; backdrop-filter: blur(4px); }
+  #localeHeading { color: var(--ink); font-size: 17px; font-weight: 610; }
+  #localePanel header { padding-bottom: 10px; }
+  #localeChoices button { min-height: 48px; font-size: 16px; }
+  #localeChoices small { font-size: 13px; }
+  .site-nav { gap: 5px; }
+  :lang(es) #catalogTitle { font-size: clamp(30px, 7vw, 42px); }
+  #detailPosition { white-space: nowrap; }
+}
+@media (max-width: 440px) {
+  .detail-nav:has(#feedback:not([hidden])) #detailPosition { display: none; }
+  .detail-nav:has(#backDetails:not([hidden])) #detailPosition { max-width: 68px; overflow: hidden; text-overflow: ellipsis; }
+  .footer-links { flex-wrap: wrap; }
+}
+@media (max-width: 360px) {
+  .site-nav { gap: 2px; }
+  .brand-link { font-size: 15px; white-space: nowrap; }
+  .add-to form { flex-wrap: wrap; }
+  .add-to form button { width: 100%; }
+}
+@keyframes reveal-languages { from { transform: translateY(15%); opacity: .4; } }

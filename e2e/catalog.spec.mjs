@@ -838,3 +838,117 @@ test('built-in editions open via shared links and the mobile toolbar follows scr
     await expect(page.locator('.toolbar')).not.toHaveClass(/tucked/);
   }
 });
+
+async function selectLocale(page, code, trigger = '#localeToggle') {
+  await page.locator(trigger).click();
+  await page.locator('#localeChoices [value="' + code + '"]').click();
+  await expect(page.locator('#localePanel')).toBeHidden();
+  if (code !== 'auto') await expect(page.locator('html')).toHaveAttribute('lang', code);
+}
+
+test('interface language follows system or a saved choice without touching catalog filters', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'languages', { configurable: true, value: ['zh-HK'] });
+  });
+  await mockData(page, fixture(100));
+  await page.goto('/?q=fixture&lang=JavaScript&sort=stars&page=2');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW');
+  await expect(page.locator('.repository-card')).toHaveCount(24);
+  const url = page.url();
+  const before = await repositoryNames(page);
+  await page.click('#localeToggle');
+  await expect(page.locator('#localeChoices [value=auto]')).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(page.locator('#localeChoices [value=es]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#localeToggle')).toHaveAttribute('aria-expanded', 'false');
+  await selectLocale(page, 'zh-CN');
+  await expect(page.locator('#catalogTitle')).toHaveText('星标仓库');
+  await expect(page.locator('#languageFilter')).toHaveValue('JavaScript');
+  await expect(page.locator('#searchInput')).toHaveValue('fixture');
+  expect(await repositoryNames(page)).toEqual(before);
+  expect(page.url()).toBe(url);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+  await selectLocale(page, 'auto');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'languages', { value: ['es-MX'] });
+    window.dispatchEvent(new Event('languagechange'));
+  });
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  expect(page.url()).toBe(url);
+});
+
+test('interface language switches in the reader preserve local work, previews and README position', async ({ page }) => {
+  const project = 'bydesignme/designme-dev';
+  await mockData(page, { HTML: [repository(1, { full_name: project, description: 'Original project text' })] });
+  let requests = 0;
+  await page.route('https://api.github.com/repos/**/readme', route => {
+    requests++;
+    return route.fulfill({ body: '# Original title\n\n' + 'README body\n\n'.repeat(1400) });
+  });
+  await page.goto('/?collection=interfaces');
+  await page.click('#themeToggle');
+  await page.click('.open-details');
+  await page.locator('.frames button').nth(1).click();
+  await page.click('#details .save-button');
+  await expect(page.locator('#detailLocale')).toBeVisible();
+  await page.fill('.study textarea', '学习 · Bookmarks');
+  await page.selectOption('.study select', 'Studying');
+  await page.click('.add-to summary');
+  await page.fill('.add-to form input', 'My 草稿');
+  await page.click('.reader summary');
+  const content = page.locator('.reader > div');
+  await expect(content.locator('h4')).toHaveText('Original title');
+  await content.evaluate(node => { node.scrollTop = 196; });
+  const notes = () => page.evaluate(() => localStorage.getItem('awesome-stars.notes'));
+  const saved = await notes();
+  const url = page.url();
+  for (const code of ['zh-CN', 'zh-TW', 'ja', 'ko', 'es', 'en']) {
+    const messages = JSON.parse(await readFile(new URL('../locales/' + code + '.json', import.meta.url)));
+    await selectLocale(page, code, '#detailLocale');
+    await expect(page.locator('#libraryTitle')).toHaveText(messages['Beautiful Interfaces']);
+    await expect(page.locator('.curator')).toHaveText(messages['Notice how the calendar and task cards use soft color to separate busy states.']);
+    await expect(page.locator('.reader summary')).toHaveText(messages['Read README']);
+    await expect(content.locator('h4')).toHaveText('Original title');
+    await expect(content.locator('[data-message]')).toHaveText(messages['… Continue on GitHub']);
+    expect(await content.evaluate(node => node.scrollTop)).toBe(196);
+    await expect(page.locator('.study textarea')).toHaveValue('学习 · Bookmarks');
+    await expect(page.locator('.study select')).toHaveValue('Studying');
+    await expect(page.locator('.add-to form input')).toHaveValue('My 草稿');
+    await expect(page.locator('.frames button').nth(1)).toHaveAttribute('aria-pressed', 'true');
+    if (code !== 'en') {
+      await expect(page.locator('#details .original p')).toHaveText('Original project text');
+      await expect(page.locator('#details .repository-description')).not.toHaveText('Original project text');
+    }
+    expect(await page.locator('#details').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(page.url()).toBe(url);
+    expect(await notes()).toBe(saved);
+  }
+  expect(requests).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#details')).toBeHidden();
+  await expect(page.locator('.open-details')).toBeFocused();
+});
+
+test('interface language loads on demand and retries an invalid pack', async ({ page }) => {
+  const loaded = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (path.includes('/locales/')) loaded.push(path);
+  });
+  await mockData(page, fixture(3));
+  await page.route('**/locales/ja.json*', route => route.fulfill({ json: {} }), { times: 1 });
+  await page.goto('/');
+  await expect(page.locator('.repository-card')).toHaveCount(3);
+  expect(loaded).toEqual([]);
+  await page.click('#localeToggle');
+  await page.click('#localeChoices [value=ja]');
+  await expect(page.locator('#localeError')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.click('#localeChoices [value=ja]');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
+  await expect(page.locator('#localePanel')).toBeHidden();
+  expect(new Set(loaded)).toEqual(new Set(['/locales/ja.json', '/locales/summaries.ja.json']));
+});

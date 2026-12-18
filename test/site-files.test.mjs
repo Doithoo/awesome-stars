@@ -19,7 +19,7 @@ test('build replaces stale files and publishes only the public catalog and asset
     assert.ok(files.has(file), file);
   }
   for (const file of files) {
-    assert.match(file, /^(?:index\.html|app\.js|styles\.css|data\.(?:md|json)|lib\/[\w-]+\.mjs|assets\/(?:previews\/)?[\w.-]+\.(?:webp|woff2|txt|svg))$/);
+    assert.match(file, /^(?:index\.html|app\.js|styles\.css|data\.(?:md|json)|locales\/(?:[a-z]{2}(?:-[A-Z]{2})?|summaries\.(?:zh-TW|es|ja|ko))\.json|lib\/[\w-]+\.mjs|assets\/(?:previews\/)?[\w.-]+\.(?:webp|woff2|txt|svg))$/);
     assert.deepEqual(await readFile(join(output, file)), await readFile(new URL('../' + file, import.meta.url)));
   }
 });
