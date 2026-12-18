@@ -1,0 +1,30 @@
+// Update dependencies before their importers so a changed module or image
+// also invalidates the entry point that references it.
+import { createHash } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
+
+const root = new URL('../', import.meta.url);
+const check = process.argv.includes('--check');
+const references = {
+  'lib/view.mjs': ['./catalog.mjs'],
+  'app.js': ['./lib/catalog.mjs', './lib/view.mjs'],
+  'styles.css': ['assets/dusk.png', 'assets/night.png', 'assets/dusk-mobile.png', 'assets/night-mobile.png'],
+  'index.html': ['app.js', 'styles.css', 'assets/favicon.svg'],
+};
+
+for (const [file, assets] of Object.entries(references)) {
+  const url = new URL(file, root);
+  const original = await readFile(url, 'utf8');
+  let updated = original;
+  for (const asset of assets) {
+    const bytes = await readFile(new URL(asset, url));
+    const version = createHash('sha256').update(bytes).digest('hex').slice(0, 12);
+    const path = asset.replaceAll('.', '\\.');
+    const reference = new RegExp(`(["'])${path}(?:\\?v=[a-f0-9]+)?\\1`, 'g');
+    if (!updated.match(reference)) throw new Error(`Missing reference to ${asset} in ${file}`);
+    updated = updated.replace(reference, `$1${asset}?v=${version}$1`);
+  }
+  if (updated === original) continue;
+  if (check) throw new Error(`Stale asset versions in ${file}. Run npm run assets:version.`);
+  await writeFile(url, updated);
+}

@@ -11,9 +11,9 @@
   --on-active: #fff;
   --accent: #6744c4;
   --soft: #f0ebff;
-  --hero: url("assets/dusk.png");
+  --hero: url("assets/dusk.png?v=6cd051fc3c20");
   --hero-color: #e6e2ff;
-  --mobile-hero: url("assets/dusk-mobile.png");
+  --mobile-hero: url("assets/dusk-mobile.png?v=af4399f8cc1a");
   --shadow: 0 2px 4px #19133004, 0 1px 2px #19133003;
   --columns: 3;
   --gutter: clamp(20px, 5vw, 76px);
@@ -36,9 +36,9 @@
   --on-active: #221e36;
   --accent: #baabff;
   --soft: #342a58;
-  --hero: url("assets/night.png");
+  --hero: url("assets/night.png?v=b306f654c0b6");
   --hero-color: #252040;
-  --mobile-hero: url("assets/night-mobile.png");
+  --mobile-hero: url("assets/night-mobile.png?v=496808eb623d");
 }
 
 * { box-sizing: border-box; }
@@ -57,7 +57,6 @@ svg {
   stroke-linejoin: round;
   stroke-width: 1.8;
 }
-svg:not([fill]) { fill: none; stroke: currentColor; }
 [hidden], .symbols, .sun, [data-theme="dark"] .moon { display: none !important; }
 [data-theme="dark"] .sun { display: block !important; }
 .sr-only {
@@ -271,7 +270,7 @@ a.repository-name:hover, a.repository-owner:hover, .repository-homepage:hover, .
 .repository-metadata > * { gap: 6px; white-space: nowrap; }
 .repository-language, .repository-stars { color: var(--body); font-weight: 500; }
 .repository-metadata svg { width: 15px; height: 15px; }
-.repository-stars svg:not([fill]) { fill: #ffbd35; stroke: #efac24; }
+.repository-stars svg { fill: #ffbd35; stroke: #efac24; }
 .repository-homepage { margin: -5px -5px -5px auto; padding: 6px; }
 .repository-homepage svg { width: 16px; height: 16px; }
 

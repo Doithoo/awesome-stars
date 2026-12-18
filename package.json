@@ -7,6 +7,7 @@
     "start": "serve . --listen 3000",
     "dev": "serve . --listen 3000",
     "serve": "serve . --listen 8000",
+    "assets:version": "node scripts/version-assets.mjs",
     "build": "echo 'Static site - no build needed'",
     "preview": "serve . --listen tcp://127.0.0.1:4173 --no-clipboard --no-port-switching",
     "test": "node --test",

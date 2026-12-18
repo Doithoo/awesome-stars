@@ -35,6 +35,8 @@ npm run preview
 
 预览地址为 `http://127.0.0.1:4173`。`npm run dev` 可在端口 3000 启动本地服务。所有服务命令使用 lockfile 中固定的本地 `serve` 依赖。
 
+修改前端资源后，运行 `npm run assets:version` 并一并提交更新后的引用。脚本根据文件内容生成版本号，先处理图片和模块，再更新引用它们的样式、脚本和页面，避免回访时混用旧缓存。`npm test` 会校验版本号，定时更新收藏数据不受影响。
+
 ## 自动更新与部署
 
 在仓库的 `Settings > Pages` 中将 Source 设为 GitHub Actions，并启用 Actions。`Update awesome list` 每六小时自动运行一次，也支持手动触发；更新通过测试后，其作用域受限的 `GITHUB_TOKEN` 提交 `data.json` 和 `data.md`。`Deploy static content to Pages` 在主分支更新后再次执行测试，使用最小权限的 Pages 写入权限和 OIDC 部署身份验证发布 GitHub Pages。

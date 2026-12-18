@@ -539,3 +539,33 @@ test('long repository names stay inside the grid and list on small screens', asy
     }
   }
 });
+
+test('a returning visitor bypasses stale unversioned frontend resources', async ({ page }) => {
+  const stale = [];
+  await page.route(/\/(?:styles\.css|app\.js|lib\/[^/]+\.mjs|assets\/[^/?]+\.(?:svg|png))$/, route => {
+    stale.push(route.request().url());
+    return route.fulfill({ status: 200, body: '' });
+  });
+  await page.goto('/?v=previous-release');
+  await expect(page.locator('.repository-card')).toHaveCount(24);
+  await expect(page.locator('#repositoryGrid')).toHaveCSS('display', 'grid');
+  await expect(page.locator('.search-input-wrap > svg')).toHaveCSS('width', '21px');
+  await expect(page.locator('.brand-link img')).toHaveJSProperty('complete', true);
+  expect(await page.locator('.brand-link img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+  await page.locator('#themeToggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(stale).toEqual([]);
+});
+
+test('icons keep their intrinsic bounds even without the stylesheet', async ({ page }) => {
+  await page.route(/\/styles\.css(?:\?.*)?$/, route => route.fulfill({ contentType: 'text/css', body: '' }));
+  await page.goto('/');
+  await expect(page.locator('.repository-card')).toHaveCount(24);
+  await expect(page.locator('.symbols')).toHaveCSS('height', '0px');
+  const oversized = await page.locator('svg').evaluateAll(icons => icons
+    .filter(icon => {
+      const box = icon.getBoundingClientRect();
+      return box.width > 24 || box.height > 24;
+    }).map(icon => icon.parentElement.className));
+  expect(oversized).toEqual([]);
+});

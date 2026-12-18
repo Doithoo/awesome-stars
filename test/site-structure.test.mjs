@@ -24,9 +24,7 @@ let controllerModulePromise;
 
 function importControllerModule() {
   controllerModulePromise ??= readFile(appPath, 'utf8').then((source) => {
-    const resolvedSource = source
-      .replace("'./lib/catalog.mjs'", `'${new URL('lib/catalog.mjs', root).href}'`)
-      .replace("'./lib/view.mjs'", `'${new URL('lib/view.mjs', root).href}'`);
+    const resolvedSource = source.replaceAll("'./lib/", "'" + new URL('lib/', root).href);
     const moduleUrl = `data:text/javascript;base64,${Buffer.from(resolvedSource).toString('base64')}`;
     return import(moduleUrl);
   });
@@ -311,11 +309,11 @@ test('document declares useful metadata and static assets', async () => {
   assert.ok(title && textContent(title[1]), 'missing nonempty title');
   assert.ok(description?.content.trim(), 'missing nonempty meta description');
   assert.ok(
-    links.some((attrs) => attrs.rel === 'stylesheet' && attrs.href === 'styles.css'),
+    links.some((attrs) => attrs.rel === 'stylesheet' && /^styles\.css\?v=[a-f0-9]{12}$/.test(attrs.href)),
     'missing styles.css stylesheet',
   );
   assert.ok(
-    links.some((attrs) => attrs.rel === 'icon' && attrs.href === 'assets/favicon.svg'),
+    links.some((attrs) => attrs.rel === 'icon' && /^assets\/favicon\.svg\?v=[a-f0-9]{12}$/.test(attrs.href)),
     'missing favicon asset',
   );
   assert.equal(existsSync(new URL('assets/favicon.svg', root)), true, 'favicon asset does not exist');
@@ -426,10 +424,14 @@ test('footer identifies Doithoo and links to source and Pages securely', async (
   }
 });
 
+test('published entry points use current content hashes for every frontend dependency', () => {
+  execFileSync(process.execPath, ['scripts/version-assets.mjs', '--check'], { cwd: root });
+});
+
 test('page loads the application with the exact module contract', async () => {
   const html = await readIndex();
   const appScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-    .filter((match) => attributes(`<script${match[1]}>`).src === 'app.js');
+    .filter((match) => /^app\.js\?v=[a-f0-9]{12}$/.test(attributes(`<script${match[1]}>`).src));
 
   assert.equal(appScripts.length, 1);
   assert.equal(attributes(`<script${appScripts[0][1]}>`).type, 'module');
@@ -449,7 +451,7 @@ test('application controller imports the catalog and view contracts', async () =
   ]) {
     assert.match(
       source,
-      new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*['"]\\.\\/lib\\/catalog\\.mjs['"]`, 's'),
+      new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*['"]\\.\\/lib\\/catalog\\.mjs\\?v=[a-f0-9]{12}['"]`, 's'),
       `missing catalog import: ${name}`,
     );
   }
@@ -466,7 +468,7 @@ test('application controller imports the catalog and view contracts', async () =
   ]) {
     assert.match(
       source,
-      new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*['"]\\.\\/lib\\/view\\.mjs['"]`, 's'),
+      new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*['"]\\.\\/lib\\/view\\.mjs\\?v=[a-f0-9]{12}['"]`, 's'),
       `missing view import: ${name}`,
     );
   }
@@ -1421,7 +1423,7 @@ test('safe DOM view enforces URL policy inside link and image sinks', async () =
 
   assert.match(
     source,
-    /import\s*\{[^}]*\bgetSafeUrl\b[^}]*\}\s*from\s*['"]\.\/catalog\.mjs['"]/s,
+    /import\s*\{[^}]*\bgetSafeUrl\b[^}]*\}\s*from\s*['"]\.\/catalog\.mjs\?v=[a-f0-9]{12}['"]/s,
   );
   assert.notEqual(linkHelper, '', 'missing secureExternalLink helper');
   assert.match(

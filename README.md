@@ -41,6 +41,8 @@ npm run preview
 
 Open `http://127.0.0.1:4173`. `npm run dev` serves port 3000. The npm scripts resolve the lockfile-pinned local `serve` dependency.
 
+After editing frontend assets, run `npm run assets:version` and commit the updated references. The script hashes images and modules before their importers so returning visitors load the matching files. `npm test` checks these hashes. Scheduled catalog updates leave them unchanged.
+
 ## Update and deployment
 
 Set `Settings > Pages > Source` to GitHub Actions and enable Actions. `Update awesome list` runs automatically every six hours and can also be dispatched manually. After its test gate, that workflow's scoped `GITHUB_TOKEN` commits refreshed `data.json` and `data.md`. Separately, `Deploy static content to Pages` repeats the test gate and uses least-privilege Pages write permission plus OIDC deployment authentication to publish the default branch.

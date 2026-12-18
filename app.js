@@ -5,7 +5,7 @@ import {
   normalizeRepositories,
   paginateRepositories,
   sortRepositories,
-} from './lib/catalog.mjs';
+} from './lib/catalog.mjs?v=60dee76f4c1a';
 import {
   createRepositoryCard,
   renderEmpty,
@@ -15,7 +15,7 @@ import {
   renderQuickFilters,
   renderRepositoryGrid,
   renderSummary,
-} from './lib/view.mjs';
+} from './lib/view.mjs?v=6be5988f72f4';
 
 const SEARCH_DEBOUNCE_MS = 175;
 const LOAD_TIMEOUT_MS = 10_000;
