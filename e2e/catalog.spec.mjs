@@ -97,9 +97,9 @@ test('loads a meaningful catalog without an overlay or console errors', async ({
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Starred repositories');
   await expect(page.locator('.repository-card')).toHaveCount(24);
   await expect(page.locator('#collectionStats')).toHaveText(/\d+ repositories across \d+ languages/);
-  await expect(page.locator('#resultSummary')).toHaveText(/Showing 24 of \d+ repositories\./);
+  await expect(page.locator('#resultSummary')).toHaveText(/Showing 1–24 of \d+ repositories\./);
   await expect(page.locator('nextjs-portal, vite-error-overlay, #webpack-dev-server-client-overlay')).toHaveCount(0);
-  await expect(page.locator('.load-more')).toBeVisible();
+  await expect(page.locator('#pagination')).toBeVisible();
 });
 
 test('default page follows checked-in recently-starred order across languages', async ({ page }) => {
@@ -123,7 +123,7 @@ test('language selection filters exactly and updates the summary', async ({ page
   await expect(languages.first()).toHaveText('JavaScript');
   expect(await languages.count()).toBeGreaterThan(0);
   expect(await languages.evaluateAll((nodes) => nodes.filter((node) => node.textContent !== 'JavaScript').length)).toBe(0);
-  await expect(page.locator('#resultSummary')).toHaveText(/Showing \d+ of \d+ matches \(\d+ total\)\./);
+  await expect(page.locator('#resultSummary')).toHaveText(/Showing 1–\d+ of \d+ matches \(\d+ total\)\./);
 });
 
 test('search finds a current repository, handles no matches, and clears to 24', async ({ page }) => {
@@ -187,23 +187,38 @@ test('sort controls order by stars, name, and update time', async ({ page }) => 
   expect(await repositoryNames(page)).toEqual(expected);
 });
 
-test('load more appends in place and disappears when a filtered result is exhausted', async ({ page }) => {
+test('page navigation replaces results, clamps the last page and resets on filtering', async ({ page }) => {
   await mockData(page, fixture(50));
-  await page.goto('/');
-  await expect(page.locator('.repository-card')).toHaveCount(24);
+  await page.goto('/?ref=keep');
+  await expect(page.locator('#prevPage')).toBeDisabled();
+  await expect(page.locator('#progressCount')).toHaveText('Showing 1–24 of 50');
   const firstPage = await repositoryNames(page);
-  await expect(page.locator('.load-more')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Load more' }).click();
-  await expect(page.locator('.repository-card')).toHaveCount(48);
-  expect((await repositoryNames(page)).slice(0, 24)).toEqual(firstPage);
-
+  await page.locator('#nextPage').click();
+  await expect(page.locator('#repositoryGrid')).toBeFocused();
+  await expect(page.locator('.repository-card')).toHaveCount(24);
+  expect((await repositoryNames(page)).some(name => firstPage.includes(name))).toBe(false);
+  await expect(page).toHaveURL(/ref=keep&page=2/);
+  await expect(page.locator('#progressCount')).toHaveText('Showing 25–48 of 50');
+  expect(Math.abs((await page.locator('.catalog-content').boundingBox()).y)).toBeLessThan(2);
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.repository-card')).toHaveCount(2);
+  await expect(page.locator('#progressCount')).toHaveText('Showing 49–50 of 50');
+  await expect(page.locator('#nextPage')).toBeDisabled();
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/page=3/);
+  await page.locator('#prevPage').click();
+  await expect(page).toHaveURL(/page=2/);
+  await page.keyboard.press('ArrowLeft');
+  await expect(page).toHaveURL(/\?ref=keep$/);
+  expect(await repositoryNames(page)).toEqual(firstPage);
+  await page.keyboard.press('ArrowRight');
   await page.locator('#languageFilter').selectOption('Rust');
   await expect(page.locator('.repository-card')).toHaveCount(5);
-  await expect(page.locator('.load-more')).toBeHidden();
+  await expect(page.locator('#pagination')).toBeHidden();
+  await expect(page).not.toHaveURL(/page=/);
 });
 
-test('loading skeleton geometry is stable and the load-more band stays absent', async ({ page }) => {
+test('loading skeleton geometry is stable and pagination stays absent', async ({ page }) => {
   let releaseResponse;
   const responseGate = new Promise((resolve) => { releaseResponse = resolve; });
   await page.route('**/data.json', async (route) => {
@@ -214,7 +229,7 @@ test('loading skeleton geometry is stable and the load-more band stays absent', 
 
   await expect(page.getByText('Loading repositories...')).toBeVisible();
   await expect(page.locator('.repository-card-skeleton')).toHaveCount(6);
-  await expect(page.locator('.load-more')).toBeHidden();
+  await expect(page.locator('#pagination')).toBeHidden();
   const loadingTop = (await page.locator('.loading-skeleton-grid').boundingBox()).y;
   const columns = await page.locator('.loading-skeleton-grid').evaluate((node) => (
     getComputedStyle(node).gridTemplateColumns.split(' ').length
@@ -393,9 +408,10 @@ test('keyboard order, live updates, and reduced motion remain accessible', async
   await expect(page.locator('#sortSelect')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.locator('#gridView')).toBeFocused();
-  await page.locator('#loadMoreButton').focus();
+  await page.locator('#nextPage').focus();
   await page.keyboard.press('Enter');
-  await expect(page.locator('.repository-card')).toHaveCount(30);
+  await expect(page.locator('.repository-card')).toHaveCount(6);
+  await expect(page.locator('#repositoryGrid')).toBeFocused();
 
   const reducedMotion = await page.locator('.repository-card').first().evaluate((card) => ({
     mediaMatches: matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -409,7 +425,7 @@ test('keyboard order, live updates, and reduced motion remain accessible', async
   expect(reducedMotion.transitionSeconds.every((duration) => duration <= 0.00001)).toBe(true);
 });
 
-test('load-more wrapper remains absent when JavaScript is disabled', async ({ browser }, testInfo) => {
+test('pagination remains absent when JavaScript is disabled', async ({ browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL;
   expect(baseURL).toBeTruthy();
   const context = await browser.newContext({
@@ -421,8 +437,8 @@ test('load-more wrapper remains absent when JavaScript is disabled', async ({ br
 
   try {
     await page.goto(new URL('/', baseURL).href);
-    await expect(page.locator('.load-more')).toHaveAttribute('hidden', '');
-    await expect(page.locator('.load-more')).toBeHidden();
+    await expect(page.locator('#pagination')).toHaveAttribute('hidden', '');
+    await expect(page.locator('#pagination')).toBeHidden();
   } finally {
     await context.close();
     expectConsoleHealthy(messages);
@@ -618,4 +634,92 @@ test('a collection link restores both responsive controls and ignores invalid co
   await expect(page.locator('.repository-name')).toHaveText('fixture/project-01');
   await page.locator('#resetFilters').click();
   await expect(page).toHaveURL(/\?ref=keep$/);
+});
+
+test('desktop gaps and the mobile picker jump to arbitrary pages with browser history', async ({ page }) => {
+  await mockData(page, fixture(821));
+  await page.goto('/');
+  const mobile = page.viewportSize().width <= 760;
+  if (mobile) {
+    await expect(page.locator('#pageLabel')).toHaveText('Page 1 of 35');
+    await page.locator('#pageSelect').selectOption('10');
+  } else {
+    await expect(page.locator('#pageNumbers button')).toHaveText(['1', '2', '3', '4', '5', '35']);
+    await page.locator('.page-gap select').selectOption('10');
+    await expect(page.locator('#pageNumbers button')).toHaveText(['1', '9', '10', '11', '35']);
+  }
+  await expect(page.locator('#progressCount')).toHaveText('Showing 217–240 of 821');
+  await expect(page.locator('#pageNumbers [aria-current="page"]')).toHaveText('10');
+  await expect(page.locator('#pageLabel')).toHaveText('Page 10 of 35');
+  if (mobile) await page.locator('#pageSelect').selectOption('35');
+  else await page.locator('[data-page="35"]').click();
+  await expect(page.locator('.repository-card')).toHaveCount(5);
+  await expect(page.locator('#nextPage')).toBeDisabled();
+  await page.goBack();
+  await expect(page.locator('#pageLabel')).toHaveText('Page 10 of 35');
+  await expect.poll(async () => Math.abs((await page.locator('.catalog-content').boundingBox()).y)).toBeLessThan(2);
+  await page.goForward();
+  await expect(page.locator('#pageLabel')).toHaveText('Page 35 of 35');
+  await expect(page.locator('#progressCount')).toHaveText('Showing 817–821 of 821');
+});
+
+test('resume restores only catalog parameters and explicit links take priority', async ({ page }) => {
+  const data = fixture(100);
+  for (const repo of data.Fixture) repo.topics = ['cli'];
+  await mockData(page, data);
+  await page.goto('/?topic=tools&q=fixture&lang=JavaScript&sort=stars&ref=test');
+  await page.locator('#nextPage').click();
+  const expected = await repositoryNames(page);
+  await page.reload();
+  await expect(page.locator('#progressCount')).toHaveText('Showing 25–48 of 60');
+  expect(await repositoryNames(page)).toEqual(expected);
+  await page.goto('/?lang=Rust');
+  await expect(page.locator('#resumePage')).toBeHidden();
+  await expect(page.locator('.repository-card')).toHaveCount(10);
+  await page.goto('/');
+  await expect(page.locator('#resumePage')).toHaveText('Resume page 2 →');
+  await page.locator('#resumePage').click();
+  await expect(page.locator('#progressCount')).toHaveText('Showing 25–48 of 60');
+  expect(await repositoryNames(page)).toEqual(expected);
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({
+    q: 'fixture', topic: 'tools', lang: 'JavaScript', sort: 'stars', page: '2',
+  });
+  await page.locator('#sortSelect').selectOption('name');
+  await expect(page).not.toHaveURL(/page=/);
+  await expect(page.locator('#progressCount')).toHaveText('Showing 1–24 of 60');
+});
+
+test('arrow keys leave text editing and the detail dialog alone', async ({ page }) => {
+  await mockData(page, fixture(60));
+  await page.goto('/?page=2');
+  await expect(page.locator('#pageSelect')).toHaveValue('2');
+  await page.locator('#searchInput').press('ArrowLeft');
+  await expect(page).toHaveURL(/page=2/);
+  await page.locator('.open-details').first().click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#details')).toBeVisible();
+  await expect(page).toHaveURL(/page=2/);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/page=3/);
+  await page.locator('#searchInput').fill('project-01');
+  await expect(page.locator('.repository-card')).toHaveCount(1);
+  await expect(page).not.toHaveURL(/page=/);
+});
+
+test('bookmark removal shrinks the last page and invalid links normalize safely', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('awesome-stars.bookmarks', JSON.stringify(Array.from({length: 25}, (_, i) => i + 1)));
+  });
+  await mockData(page, fixture(60));
+  await page.goto('/?bookmarks=1&page=999');
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page.locator('.repository-card')).toHaveCount(1);
+  await page.locator('.save-button').click();
+  await expect(page.locator('.repository-card')).toHaveCount(24);
+  await expect(page.locator('#pagination')).toBeHidden();
+  await expect(page).toHaveURL(/\?bookmarks=1$/);
+  await page.goto('/?page=2.5');
+  await expect(page.locator('#pageSelect')).toHaveValue('1');
+  await expect(page).not.toHaveURL(/page=/);
 });

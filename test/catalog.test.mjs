@@ -10,6 +10,7 @@ import {
   getSafeUrl,
   normalizeRepositories,
   paginateRepositories,
+  pageNumbers,
   sortRepositories,
 } from '../lib/catalog.mjs';
 
@@ -286,51 +287,50 @@ test('uses sourceIndex as the stable final sorting tie-breaker', () => {
   }
 });
 
-test('paginates visible repositories and reports whether more remain', () => {
-  const repositories = normalizeRepositories(groupedFixtures);
-
+test('pagination clamps invalid pages and handles empty, exact and partial pages', () => {
+  const items = Array.from({ length: 49 }, (_, i) => i + 1);
   assert.equal(PAGE_SIZE, 24);
-  assert.deepEqual(paginateRepositories(repositories, 1), {
-    visible: [repositories[0]],
-    hasMore: true,
+  assert.deepEqual(paginateRepositories([], 88), {
+    visible: [], start: 0, end: 0, page: 1, pageCount: 0,
   });
-  assert.deepEqual(paginateRepositories(repositories, 99), {
-    visible: repositories,
-    hasMore: false,
+  for (const page of [undefined, NaN, -3, 0, 1, 1.5, Infinity]) {
+    assert.deepEqual(paginateRepositories(items, page), {
+      visible: items.slice(0, 24), start: 1, end: 24, page: 1, pageCount: 3,
+    });
+  }
+  assert.deepEqual(paginateRepositories(items.slice(0, 48), 2), {
+    visible: items.slice(24, 48), start: 25, end: 48, page: 2, pageCount: 2,
   });
-  assert.deepEqual(paginateRepositories(repositories, -1), {
-    visible: [],
-    hasMore: true,
+  assert.deepEqual(paginateRepositories(items, 999), {
+    visible: [49], start: 49, end: 49, page: 3, pageCount: 3,
   });
 });
 
-test('paginates at PAGE_SIZE boundaries', () => {
-  const twentyFour = normalizeRepositories(Array.from(
-    { length: PAGE_SIZE },
-    (_, index) => repository({ id: index + 1, name: `repository-${index + 1}` }),
-  ));
-  const twentyFive = normalizeRepositories([
-    ...twentyFour.map(({ id, name }) => repository({ id, name })),
-    repository({ id: PAGE_SIZE + 1, name: `repository-${PAGE_SIZE + 1}` }),
-  ]);
+test('every repository appears once and only once across 35 pages', () => {
+  const items = Array.from({ length: 821 }, (_, i) => i + 1);
+  const pages = Array.from({ length: 35 }, (_, i) => paginateRepositories(items, i + 1));
+  assert.deepEqual(pages.flatMap(({ visible }) => visible), items);
+  assert.equal(pages.at(-1).start, 817);
+  assert.equal(pages.at(-1).end, 821);
+});
 
-  assert.deepEqual(paginateRepositories(twentyFour, PAGE_SIZE), {
-    visible: twentyFour,
-    hasMore: false,
-  });
-
-  const defaultPage = paginateRepositories(twentyFive);
-  assert.equal(defaultPage.visible.length, PAGE_SIZE);
-  assert.deepEqual(defaultPage.visible, twentyFive.slice(0, PAGE_SIZE));
-  assert.equal(defaultPage.hasMore, true);
-
-  const explicitPage = paginateRepositories(twentyFive, PAGE_SIZE);
-  assert.equal(explicitPage.visible.length, PAGE_SIZE);
-  assert.equal(explicitPage.hasMore, true);
-  assert.deepEqual(paginateRepositories(twentyFive, 48), {
-    visible: twentyFive,
-    hasMore: false,
-  });
+test('page numbers keep both ends, the active page and actionable gaps', () => {
+  assert.deepEqual(pageNumbers(1, 3), [1, 2, 3]);
+  assert.deepEqual(pageNumbers(1, 35), [1, 2, 3, 4, 5, null, 35]);
+  assert.deepEqual(pageNumbers(10, 35), [1, null, 9, 10, 11, null, 35]);
+  assert.deepEqual(pageNumbers(35, 35), [1, null, 31, 32, 33, 34, 35]);
+  for (let total = 1; total <= 50; total++) {
+    for (let current = 1; current <= total; current++) {
+      const window = pageNumbers(current, total);
+      assert.ok(window.includes(current));
+      assert.equal(window.length, Math.min(7, total));
+      assert.equal(window[0], 1);
+      assert.equal(window.at(-1), total);
+      window.forEach((n, i) => {
+        if (n === null) assert.ok(window[i + 1] - window[i - 1] >= 3);
+      });
+    }
+  }
 });
 
 test('counts non-empty languages in first-seen order', () => {

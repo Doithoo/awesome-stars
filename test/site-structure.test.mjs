@@ -126,19 +126,15 @@ function createControllerDocument() {
     'quickFilters',
     'resultSummary',
     'repositoryGrid',
-    'loadMoreButton',
+    'pagination', 'prevPage', 'nextPage', 'pageNumbers', 'pageLabel', 'pageSelect', 'resumePage',
     'statusPanel',
     'themeToggle', 'bookmarks', 'savedCount', 'storageWarning',
     'gridView', 'listView', 'clearQuery', 'allTopics', 'topicFilter', 'topicLabel', 'discover', 'backDetails', 'explore', 'resetFilters',
     'languageLabel', 'sortLabel', 'progressCount', 'details', 'detailBody', 'closeDetails',
   ];
   const elements = Object.fromEntries(ids.map((id) => [id, new FakeElement()]));
-  const loadMoreWrapper = new FakeElement();
-  loadMoreWrapper.className = 'load-more';
-  loadMoreWrapper.append(elements.loadMoreButton);
-  elements.loadMoreWrapper = loadMoreWrapper;
   elements.sortSelect.options = elements.sortSelect.selectedOptions = [new FakeElement('option')];
-  elements.repositoryGrid.parentElement = { getBoundingClientRect: () => ({ top: 1 }) };
+  elements.repositoryGrid.parentElement = { scrollIntoView() {}, getBoundingClientRect: () => ({ top: 1 }) };
   return {
     elements,
     document: {
@@ -146,8 +142,8 @@ function createControllerDocument() {
       defaultView: {
         location: new URL('https://example.com/'),
         addEventListener() {},
-        history: { replaceState() {} },
-        localStorage: { getItem: () => null },
+        history: { replaceState() {}, pushState() {} },
+        localStorage: { getItem: () => null, setItem() {} },
       },
       addEventListener() {},
       getElementById: (id) => elements[id] ?? null,
@@ -177,6 +173,7 @@ function createViewSpies() {
       renderQuickFilters: record('renderQuickFilters'),
       renderRepositoryGrid: record('renderRepositoryGrid'),
       renderSummary: record('renderSummary'),
+      renderPagination: record('renderPagination'),
     },
   };
 }
@@ -387,22 +384,21 @@ test('catalog result regions preserve their semantic and live-region contracts',
   const html = await readIndex();
   const resultSummary = attributes(openingTagById(html, 'resultSummary'));
   const repositoryGrid = elementById(html, 'repositoryGrid');
-  const loadMoreWrapper = openingTags(html, 'div').find((tag) => (
-    attributes(tag).class?.split(/\s+/).includes('load-more')
-  ));
-  const loadMore = elementById(html, 'loadMoreButton');
-  const loadMoreAttrs = attributes(loadMore.openingTag);
+  const pagination = elementById(html, 'pagination');
   const statusPanel = attributes(openingTagById(html, 'statusPanel'));
 
   assert.equal(resultSummary['aria-live'], 'polite');
   assert.equal(repositoryGrid.name, 'section');
   assert.equal(attributes(repositoryGrid.openingTag)['aria-label'], 'Repositories');
-  assert.equal(loadMore.name, 'button');
-  assert.ok(loadMoreWrapper, 'missing load-more wrapper');
-  assert.match(loadMoreWrapper, /\shidden(?:\s|>)/i, 'load-more wrapper must fail safe without JavaScript');
-  assert.equal(loadMoreAttrs.type, 'button');
-  assert.match(loadMore.openingTag, /\shidden(?:\s|>)/i);
-  assert.equal(textContent(loadMore.body), 'Load more');
+  assert.equal(pagination.name, 'nav');
+  assert.equal(attributes(pagination.openingTag)['aria-label'], 'Repository pages');
+  assert.match(pagination.openingTag, /\shidden(?:\s|>)/i);
+  for (const id of ['prevPage', 'nextPage']) {
+    const button = attributes(openingTagById(html, id));
+    assert.equal(button.type, 'button');
+    assert.ok(button['aria-label']);
+  }
+  assert.equal(attributes(openingTagById(html, 'pageSelect'))['aria-label'], 'Jump to page');
   assert.equal(statusPanel['aria-live'], 'polite');
 });
 
@@ -440,7 +436,6 @@ test('application controller imports the catalog and view contracts', async () =
   const source = await readFile(appPath, 'utf8');
 
   for (const name of [
-    'PAGE_SIZE',
     'filterRepositories',
     'getLanguageCounts',
     'normalizeRepositories',
@@ -460,6 +455,7 @@ test('application controller imports the catalog and view contracts', async () =
     'renderQuickFilters',
     'renderRepositoryGrid',
     'renderSummary',
+    'renderPagination',
     'renderLoading',
     'renderError',
     'renderEmpty',
@@ -480,7 +476,7 @@ test('application controller has stable state, loading policy, and action routes
 
   assert.match(
     source,
-    /this\.state\s*=\s*\{\s*repositories:\s*\[\],\s*query:\s*['"`]{2},\s*language:\s*['"`]{2},\s*sort:\s*['"]recently-starred['"],\s*visibleCount:\s*PAGE_SIZE,\s*status:\s*['"]loading['"],\s*error:\s*null\s*,?\s*\}/s,
+    /this\.state\s*=\s*\{\s*repositories:\s*\[\],\s*query:\s*['"`]{2},\s*language:\s*['"`]{2},\s*sort:\s*['"]recently-starred['"],\s*page:\s*1,\s*status:\s*['"]loading['"],\s*error:\s*null\s*,?\s*\}/s,
   );
   assert.match(source, /new\s+AbortController\s*\(/);
   assert.match(source, /const\s+LOAD_TIMEOUT_MS\s*=\s*10_?000\s*;/);
@@ -510,7 +506,7 @@ test('application controller has stable state, loading policy, and action routes
     'quickFilters',
     'resultSummary',
     'repositoryGrid',
-    'loadMoreButton',
+    'pagination', 'prevPage', 'nextPage', 'pageNumbers', 'pageLabel', 'pageSelect', 'resumePage',
     'statusPanel',
     'themeToggle', 'bookmarks', 'savedCount', 'storageWarning',
     'gridView', 'listView', 'clearQuery', 'allTopics', 'topicFilter', 'topicLabel', 'discover', 'backDetails', 'explore', 'resetFilters',
@@ -524,19 +520,13 @@ test('application controller has stable state, loading policy, and action routes
     assert.match(source, new RegExp(`['"]${action}['"]`), `missing ${action} action route`);
   }
 
-  assert.match(source, /setLoadMoreVisibility\s*\(\s*visible\s*\)\s*\{/);
-  assert.equal(
-    (source.match(/elements\.loadMoreButton\.hidden\s*=/g) ?? []).length,
-    1,
-    'only the synchronized visibility helper may assign button.hidden',
-  );
-
   for (const [element, eventName] of [
     ['searchInput', 'input'],
     ['languageFilter', 'change'],
     ['sortSelect', 'change'],
     ['quickFilters', 'click'],
-    ['loadMoreButton', 'click'],
+    ['pagination', 'click'],
+    ['pagination', 'change'],
     ['statusPanel', 'click'],
   ]) {
     const listener = new RegExp(`this\\.elements\\.${element}\\.addEventListener\\(\\s*['"]${eventName}['"]`, 'g');
@@ -560,33 +550,17 @@ test('CatalogApp starts with the exact public state contract', async () => {
     query: '',
     language: '',
     sort: 'recently-starred',
-    visibleCount: 24,
+    page: 1,
     status: 'loading',
     error: null,
   });
 });
 
-test('CatalogApp fails clearly when the required load-more wrapper is missing', async () => {
+test('CatalogApp reports a missing pagination region', async () => {
   const { CatalogApp } = await importControllerModule();
   const { document, elements } = createControllerDocument();
-  elements.loadMoreButton.parentElement = null;
-  const app = new CatalogApp(document);
-
-  assert.throws(
-    () => app.cacheElements(),
-    /Required \.load-more wrapper was not found\./,
-  );
-
-  const nested = createControllerDocument();
-  const intermediate = new FakeElement();
-  nested.elements.loadMoreWrapper.replaceChildren(intermediate);
-  intermediate.append(nested.elements.loadMoreButton);
-  const nestedApp = new CatalogApp(nested.document);
-  assert.throws(
-    () => nestedApp.cacheElements(),
-    /Required \.load-more wrapper was not found\./,
-    'the load-more wrapper must be the button direct parent',
-  );
+  delete elements.pagination;
+  assert.throws(() => new CatalogApp(document).cacheElements(), /Required element #pagination/);
 });
 
 test('CatalogApp init and retry never bind static listeners more than once', async () => {
@@ -615,7 +589,8 @@ test('CatalogApp init and retry never bind static listeners more than once', asy
     ['languageFilter', 'change'],
     ['sortSelect', 'change'],
     ['quickFilters', 'click'],
-    ['loadMoreButton', 'click'],
+    ['pagination', 'click'],
+    ['pagination', 'change'],
     ['statusPanel', 'click'],
   ]) {
     assert.equal(elements[id].listenerCount(eventName), 1, `unexpected ${id} listener count`);
@@ -651,7 +626,7 @@ test('CatalogApp search uses an exact controllable 175ms debounce', async () => 
     renderCount += 1;
   };
   app.init();
-  app.state.visibleCount = 72;
+  app.state.page = 3;
   elements.searchInput.value = '  swift tools  ';
 
   elements.searchInput.dispatch('input');
@@ -661,7 +636,7 @@ test('CatalogApp search uses an exact controllable 175ms debounce', async () => 
   assert.equal(timers[0].delay, 175);
   timers[0].callback();
   assert.equal(app.state.query, 'swift tools');
-  assert.equal(app.state.visibleCount, 24);
+  assert.equal(app.state.page, 1);
   assert.equal(renderCount, 1);
   assert.deepEqual(cleared, [null]);
 });
@@ -704,34 +679,34 @@ test('CatalogApp filter controls synchronize state and reset pagination', async 
   app.render = () => { renderCount += 1; };
   app.init();
 
-  app.state.visibleCount = 60;
+  app.state.page = 3;
   elements.languageFilter.value = 'Rust';
   elements.languageFilter.dispatch('change');
   assert.equal(app.state.language, 'Rust');
-  assert.equal(app.state.visibleCount, 24);
+  assert.equal(app.state.page, 1);
 
-  app.state.visibleCount = 60;
+  app.state.page = 3;
   elements.sortSelect.value = 'stars';
   elements.sortSelect.dispatch('change');
   assert.equal(app.state.sort, 'stars');
-  assert.equal(app.state.visibleCount, 24);
+  assert.equal(app.state.page, 1);
 
   const quickFilter = {
     container: elements.quickFilters,
     dataset: { topic: 'data' },
     closest: () => quickFilter,
   };
-  app.state.visibleCount = 60;
+  app.state.page = 3;
   elements.quickFilters.dispatch('click', { target: quickFilter });
   assert.equal(app.topic, 'data');
   assert.equal(app.state.language, 'Rust');
   assert.equal(elements.languageFilter.value, 'Rust');
-  assert.equal(app.state.visibleCount, 24);
+  assert.equal(app.state.page, 1);
   assert.equal(renderCount, 3);
 
   app.state.query = 'server';
   app.state.language = 'Go';
-  app.state.visibleCount = 72;
+  app.state.page = 3;
   elements.searchInput.value = 'server';
   elements.languageFilter.value = 'Go';
   const clear = {
@@ -741,7 +716,7 @@ test('CatalogApp filter controls synchronize state and reset pagination', async 
   elements.statusPanel.dispatch('click', { target: clear });
   assert.equal(app.state.query, '');
   assert.equal(app.state.language, '');
-  assert.equal(app.state.visibleCount, 24);
+  assert.equal(app.state.page, 1);
   assert.equal(elements.searchInput.value, '');
   assert.equal(elements.languageFilter.value, '');
   assert.equal(app.topic, '');
@@ -762,14 +737,14 @@ test('CatalogApp derives filter, stable sort, and pagination without mutating re
   app.state.query = 'alpha';
   app.state.language = 'JavaScript';
   app.state.sort = 'stars';
-  app.state.visibleCount = 1;
+  app.state.page = 1;
 
   const derived = app.getDerivedRepositories();
 
   assert.deepEqual(derived.filtered.map(({ id }) => id), [1, 2]);
   assert.deepEqual(derived.sorted.map(({ id }) => id), [2, 1]);
-  assert.deepEqual(derived.visible.map(({ id }) => id), [2]);
-  assert.equal(derived.hasMore, true);
+  assert.deepEqual(derived.visible.map(({ id }) => id), [2, 1]);
+  assert.equal(derived.pageCount, 1);
   assert.equal(app.state.repositories, repositories);
   assert.deepEqual(repositories.map(({ id }) => id), [1, 2, 3, 4]);
 });
@@ -798,47 +773,30 @@ test('CatalogApp uses full collection language counts when rendering controls', 
   assert.equal(app.elements.collectionStats.textContent, '3 repositories across 2 languages');
 });
 
-test('CatalogApp loadMore advances by PAGE_SIZE and appends only newly visible cards', async () => {
+test('CatalogApp replaces the current page and keeps navigation on the last page', async () => {
   const { CatalogApp } = await importControllerModule();
   const { document, elements } = createControllerDocument();
   const { calls, view } = createViewSpies();
-  view.renderRepositoryGrid = (grid, repositories) => {
-    calls.push({ name: 'renderRepositoryGrid', args: [grid, repositories] });
-    grid.replaceChildren(...repositories.map((item) => ({ repository: item })));
-  };
   const app = new CatalogApp(document, { view });
   app.cacheElements();
   app.state.repositories = Array.from({ length: 30 }, (_, index) => repository(index + 1));
   app.state.status = 'ready';
-
   app.render();
-  assert.equal(elements.repositoryGrid.children.length, 24);
-  const gridRenderCount = calls.filter(({ name }) => name === 'renderRepositoryGrid').length;
-
-  app.loadMore();
-
-  assert.equal(app.state.visibleCount, 48);
-  assert.equal(elements.repositoryGrid.children.length, 30);
-  assert.deepEqual(
-    elements.repositoryGrid.children.map(({ repository: item }) => item.id),
-    Array.from({ length: 30 }, (_, index) => index + 1),
-  );
-  assert.equal(
-    calls.filter(({ name }) => name === 'renderRepositoryGrid').length,
-    gridRenderCount,
-    'loadMore must append without replacing the existing grid',
-  );
-  assert.equal(elements.loadMoreButton.hidden, true);
+  const rendered = () => calls.findLast(({ name }) => name === 'renderRepositoryGrid').args[1];
+  assert.equal(rendered().length, 24);
+  assert.equal(app.goToPage(2), true);
+  assert.equal(app.state.page, 2);
+  assert.deepEqual(rendered().map(item => item.id), [25, 26, 27, 28, 29, 30]);
+  assert.equal(elements.pagination.hidden, false);
   const summary = calls.findLast(({ name }) => name === 'renderSummary');
-  assert.deepEqual(summary.args[1], { visibleCount: 30, filteredCount: 30, totalCount: 30 });
-
+  assert.deepEqual(summary.args[1], { start: 25, end: 30, filteredCount: 30, totalCount: 30 });
+  for (const page of [0, 1.5, 2, 3, NaN]) assert.equal(app.goToPage(page), false);
   app.state.status = 'loading';
-  app.loadMore();
-  assert.equal(app.state.visibleCount, 48);
-  assert.equal(elements.repositoryGrid.children.length, 30);
+  assert.equal(app.goToPage(1), false);
+  assert.equal(app.state.page, 2);
 });
 
-test('Task 7 contract: load-more wrapper is visible only while another page exists', async () => {
+test('pagination disappears when results shrink to one page, empty or error', async () => {
   const { CatalogApp } = await importControllerModule();
   const { document, elements } = createControllerDocument();
   const { view } = createViewSpies();
@@ -846,28 +804,19 @@ test('Task 7 contract: load-more wrapper is visible only while another page exis
   app.cacheElements();
   app.state.status = 'ready';
   app.state.repositories = Array.from({ length: 25 }, (_, index) => repository(index + 1));
-  elements.loadMoreButton.hidden = true;
-  elements.loadMoreWrapper.hidden = true;
-
+  app.state.page = 2;
   app.render();
-  assert.equal(elements.loadMoreButton.hidden, false);
-  assert.equal(elements.loadMoreWrapper.hidden, false);
-
+  assert.equal(elements.pagination.hidden, false);
   app.state.repositories = app.state.repositories.slice(0, 24);
   app.render();
-  assert.equal(elements.loadMoreButton.hidden, true);
-  assert.equal(elements.loadMoreWrapper.hidden, true, 'final page must not leave a layout band');
-
+  assert.equal(app.state.page, 1);
+  assert.equal(elements.pagination.hidden, true);
   app.state.repositories = [];
   app.render();
-  assert.equal(elements.loadMoreButton.hidden, true);
-  assert.equal(elements.loadMoreWrapper.hidden, true, 'empty results must not leave a layout band');
-
-  elements.loadMoreButton.hidden = false;
-  elements.loadMoreWrapper.hidden = false;
+  assert.equal(elements.pagination.hidden, true);
+  elements.pagination.hidden = false;
   app.showError('Unable to load.');
-  assert.equal(elements.loadMoreButton.hidden, true);
-  assert.equal(elements.loadMoreWrapper.hidden, true, 'errors must not leave a layout band');
+  assert.equal(elements.pagination.hidden, true);
 });
 
 test('CatalogApp ignores an older aborted request after a newer request succeeds', async () => {
@@ -957,7 +906,7 @@ test('CatalogApp executes loading, ready, and error controller transitions', asy
   app.state.error = 'stale';
   elements.repositoryGrid.children = ['stale-card'];
   elements.resultSummary.textContent = 'stale summary';
-  elements.loadMoreButton.hidden = false;
+  elements.pagination.hidden = false;
 
   const loading = app.loadData();
   assert.equal(app.state.status, 'loading');
@@ -965,8 +914,7 @@ test('CatalogApp executes loading, ready, and error controller transitions', asy
   assert.equal(elements.catalog.getAttribute('aria-busy'), 'true');
   assert.deepEqual(elements.repositoryGrid.children, []);
   assert.equal(elements.resultSummary.textContent, '');
-  assert.equal(elements.loadMoreButton.hidden, true);
-  assert.equal(elements.loadMoreWrapper.hidden, true, 'loading must hide the entire command band');
+  assert.equal(elements.pagination.hidden, true, 'loading must hide the entire command band');
   assert.ok(calls.some(({ name }) => name === 'renderLoading'));
   assert.deepEqual(calls.find(({ name }) => name === 'fetch').args.slice(0, 1), ['data.json']);
   assert.equal(calls.find(({ name }) => name === 'fetch').args[1].cache, 'default');
@@ -978,13 +926,13 @@ test('CatalogApp executes loading, ready, and error controller transitions', asy
   assert.equal(app.state.repositories.length, 1);
   assert.equal(elements.catalog.getAttribute('aria-busy'), null);
   assert.equal(elements.statusPanel.hidden, true);
-  assert.equal(elements.loadMoreWrapper.hidden, true);
+  assert.equal(elements.pagination.hidden, true);
   assert.deepEqual(clearedTimers, ['load-timeout']);
   assert.ok(calls.some(({ name }) => name === 'renderRepositoryGrid'));
 
   elements.repositoryGrid.children = ['stale-card'];
   elements.resultSummary.textContent = 'stale summary';
-  elements.loadMoreButton.hidden = false;
+  elements.pagination.hidden = false;
   elements.catalog.setAttribute('aria-busy', 'true');
   app.showError('The repository list could not be downloaded.');
   assert.equal(app.state.status, 'error');
@@ -992,8 +940,7 @@ test('CatalogApp executes loading, ready, and error controller transitions', asy
   assert.equal(elements.catalog.getAttribute('aria-busy'), null);
   assert.deepEqual(elements.repositoryGrid.children, []);
   assert.equal(elements.resultSummary.textContent, '');
-  assert.equal(elements.loadMoreButton.hidden, true);
-  assert.equal(elements.loadMoreWrapper.hidden, true, 'errors must hide the entire command band');
+  assert.equal(elements.pagination.hidden, true, 'errors must hide the entire command band');
   assert.deepEqual(
     calls.findLast(({ name }) => name === 'renderError').args.slice(1),
     ['The repository list could not be downloaded.'],
@@ -1084,7 +1031,7 @@ for (const scenario of [
 
     assert.equal(app.state.status, 'error');
     assert.equal(app.state.error, scenario.message);
-    assert.equal(elements.loadMoreButton.hidden, true);
+    assert.equal(elements.pagination.hidden, true);
     assert.equal(elements.catalog.getAttribute('aria-busy'), null);
     const renderedError = calls.find(({ name }) => name === 'renderError');
     assert.equal(renderedError.args[1], scenario.message);
@@ -1096,7 +1043,7 @@ for (const scenario of [
     assert.equal(app.state.status, 'ready');
     assert.equal(app.state.error, null);
     assert.deepEqual(app.state.repositories, []);
-    assert.equal(elements.loadMoreButton.hidden, true);
+    assert.equal(elements.pagination.hidden, true);
     assert.equal(elements.catalog.getAttribute('aria-busy'), null);
     assert.equal(calls.filter(({ name }) => name === 'renderError').length, 1);
     const emptyCall = calls.find(({ name }) => name === 'renderEmpty');
@@ -1134,7 +1081,7 @@ for (const [name, data] of [['grouped object', {}], ['array', []]]) {
     assert.equal(calls.some(({ name: callName }) => callName === 'renderError'), false);
     assert.equal(elements.statusPanel.getAttribute('aria-busy'), null);
     assert.equal(elements.catalog.getAttribute('aria-busy'), null);
-    assert.equal(elements.loadMoreButton.hidden, true);
+    assert.equal(elements.pagination.hidden, true);
     assert.deepEqual(clearedTimers, timers);
   });
 }
@@ -1336,7 +1283,7 @@ test('stable integration IDs are unique', async () => {
     'quickFilters',
     'resultSummary',
     'repositoryGrid',
-    'loadMoreButton',
+    'pagination', 'prevPage', 'nextPage', 'pageNumbers', 'pageLabel', 'pageSelect', 'resumePage',
     'statusPanel',
     'themeToggle', 'bookmarks', 'savedCount', 'storageWarning',
     'gridView', 'listView', 'clearQuery', 'allTopics', 'topicFilter', 'topicLabel', 'discover', 'backDetails', 'explore', 'resetFilters',
@@ -1391,6 +1338,7 @@ test('safe DOM view exposes the complete rendering contract', async () => {
     'renderQuickFilters',
     'renderRepositoryGrid',
     'renderSummary',
+    'renderPagination',
     'renderLoading',
     'renderError',
     'renderEmpty',

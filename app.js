@@ -1,12 +1,11 @@
 import { collections, groupsFor, relatedProjects } from './lib/discovery.mjs?v=b0786c535f50';
 import {
-  PAGE_SIZE,
   filterRepositories,
   getLanguageCounts,
   normalizeRepositories,
   paginateRepositories,
   sortRepositories,
-} from './lib/catalog.mjs?v=60dee76f4c1a';
+} from './lib/catalog.mjs?v=7ac79b4e595f';
 import {
   createRepositoryCard,
   renderEmpty,
@@ -16,7 +15,8 @@ import {
   renderQuickFilters,
   renderRepositoryGrid,
   renderSummary,
-} from './lib/view.mjs?v=d982bb827bec';
+  renderPagination,
+} from './lib/view.mjs?v=46ee077a3908';
 
 const SEARCH_DEBOUNCE_MS = 175;
 const LOAD_TIMEOUT_MS = 10_000;
@@ -32,6 +32,7 @@ const DEFAULT_VIEW = {
   renderQuickFilters,
   renderRepositoryGrid,
   renderSummary,
+  renderPagination,
 };
 const REQUIRED_ELEMENT_IDS = [
   'collectionStats',
@@ -42,7 +43,7 @@ const REQUIRED_ELEMENT_IDS = [
   'quickFilters',
   'resultSummary',
   'repositoryGrid',
-  'loadMoreButton',
+  'pagination', 'prevPage', 'nextPage', 'pageNumbers', 'pageLabel', 'pageSelect', 'resumePage',
   'statusPanel',
   'themeToggle', 'bookmarks', 'savedCount', 'storageWarning',
   'gridView', 'listView', 'clearQuery', 'allTopics', 'topicFilter', 'topicLabel', 'discover', 'backDetails', 'explore', 'resetFilters',
@@ -61,10 +62,12 @@ export class CatalogApp {
       query: '',
       language: '',
       sort: 'recently-starred',
-      visibleCount: PAGE_SIZE,
+      page: 1,
       status: 'loading',
       error: null,
     };
+    this.pageCount = 0;
+    this.resumeActive = false;
     this.topic = '';
     this.trail = [];
     this.bookmarks = new Set();
@@ -97,24 +100,15 @@ export class CatalogApp {
       }
       this.elements[id] = node;
     }
-
-    const loadMoreWrapper = this.elements.loadMoreButton.closest('.load-more');
-    if (!loadMoreWrapper || loadMoreWrapper !== this.elements.loadMoreButton.parentElement) {
-      throw new Error('Required .load-more wrapper was not found.');
-    }
-    this.elements.loadMoreWrapper = loadMoreWrapper;
   }
 
-  setLoadMoreVisibility(visible) {
-    const hidden = !visible;
-    this.elements.loadMoreButton.hidden = hidden;
-    this.elements.loadMoreWrapper.hidden = hidden;
-  }
-
-  restorePreferences() {
-    const { searchInput, sortSelect, themeToggle } = this.elements;
+  readLocation() {
+    const { searchInput, sortSelect } = this.elements;
     const browser = this.document.defaultView;
     const params = new URLSearchParams(browser.location.search);
+    const page = params.get('page');
+    this.state.page = /^\d+$/.test(page) ? Number(page) : 1;
+    if (this.state.page > 1) this.resumeActive = true;
     this.state.query = params.get('q')?.trim() || '';
     this.topic = params.get('topic') || '';
     this.state.language = params.get('lang') || '';
@@ -123,12 +117,29 @@ export class CatalogApp {
     this.savedOnly = params.get('bookmarks') === '1';
     searchInput.value = this.state.query;
     sortSelect.value = this.state.sort;
+  }
+
+  restorePreferences() {
+    this.readLocation();
+    const { themeToggle, resumePage } = this.elements;
+    const browser = this.document.defaultView;
     themeToggle.setAttribute('aria-pressed', String(this.document.documentElement.dataset.theme === 'dark'));
     try {
       const storage = browser.localStorage;
       this.setLayout(storage.getItem('awesome-stars.layout') === 'list');
       const ids = JSON.parse(storage.getItem('awesome-stars.bookmarks') || '[]');
       if (Array.isArray(ids)) this.bookmarks = new Set(ids.filter(Number.isSafeInteger));
+      // Keep a fresh visit on the newest stars. Offer the previous view explicitly.
+      const saved = storage.getItem('awesome-stars.resume');
+      if (saved && !browser.location.search) {
+        const params = new URLSearchParams(saved);
+        const page = Number(params.get('page'));
+        if (Number.isSafeInteger(page) && page > 1) {
+          resumePage.setAttribute('href', '?' + params);
+          resumePage.textContent = 'Resume page ' + page + ' →';
+          resumePage.hidden = false;
+        }
+      }
     } catch {
       // Storage may be disabled or contain invalid data. Browsing still works.
     }
@@ -142,19 +153,34 @@ export class CatalogApp {
     }
   }
 
-  syncUrl() {
+  syncUrl(push) {
     const browser = this.document.defaultView;
     const url = new URL(browser.location.href);
+    if (push && url.hash === '#catalog') url.hash = '';
     const { query, language, sort } = this.state;
     const filters = {
       q: query, topic: this.topic, lang: language, sort: sort === 'recently-starred' ? '' : sort,
       bookmarks: this.savedOnly ? '1' : '',
+      page: this.state.page > 1 ? String(this.state.page) : '',
     };
     for (const [key, value] of Object.entries(filters)) {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
-    if (url.href !== browser.location.href) browser.history.replaceState(null, '', url);
+    if (url.href !== browser.location.href) {
+      if (push) browser.history.pushState(null, '', url);
+      else browser.history.replaceState(null, '', url);
+    }
+    this.lastSearch = url.search;
+    // Only remember catalog fields, never unrelated URL parameters.
+    if (filters.page) {
+      const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+      this.persist('resume', params.toString());
+    } else if (push || this.resumeActive) {
+      this.persist('resume', '');
+    }
+    this.resumeActive = Boolean(filters.page);
+    if (url.search || push) this.elements.resumePage.hidden = true;
   }
 
   setLayout(list) {
@@ -240,7 +266,11 @@ export class CatalogApp {
     resize();
     this.document.addEventListener('keydown', event => {
       if (ui.details.open || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.key === '/' && !event.target.matches('input, select, textarea, [contenteditable]')) {
+      if (event.defaultPrevented || event.shiftKey || event.target.closest('input, select, textarea, [contenteditable]')) return;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        const page = this.state.page + (event.key === 'ArrowLeft' ? -1 : 1);
+        if (this.goToPage(page)) event.preventDefault();
+      } else if (event.key === '/') {
         event.preventDefault();
         ui.searchInput.focus();
         ui.searchInput.select();
@@ -299,7 +329,7 @@ export class CatalogApp {
   refreshResults() {
     this.clearTimeout(this.searchTimer);
     this.searchTimer = null;
-    this.state.visibleCount = PAGE_SIZE;
+    this.state.page = 1;
     this.render();
     const content = this.elements.repositoryGrid.parentElement;
     if (content.getBoundingClientRect().top < 0) content.scrollIntoView();
@@ -310,7 +340,7 @@ export class CatalogApp {
       const query = event.currentTarget.value.trim();
       this.state.query = query;
       this.elements.clearQuery.hidden = !event.currentTarget.value;
-      this.state.visibleCount = PAGE_SIZE;
+      this.state.page = 1;
       this.clearTimeout(this.searchTimer);
       this.searchTimer = this.setTimeout(() => {
         this.searchTimer = null;
@@ -339,8 +369,28 @@ export class CatalogApp {
       this.refreshResults();
     });
 
-    this.elements.loadMoreButton.addEventListener('click', () => {
-      this.loadMore();
+    this.elements.pagination.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      if (button === this.elements.prevPage) this.goToPage(this.state.page - 1);
+      else if (button === this.elements.nextPage) this.goToPage(this.state.page + 1);
+      else this.goToPage(Number(button.dataset.page));
+    });
+    this.elements.pagination.addEventListener('change', event => {
+      this.goToPage(Number(event.target.value));
+    });
+    const browser = this.document.defaultView;
+    browser.addEventListener('popstate', () => {
+      if (browser.location.search === this.lastSearch) return;
+      this.clearTimeout(this.searchTimer);
+      this.searchTimer = null;
+      this.readLocation();
+      if (this.state.status !== 'ready') return;
+      if (this.elements.details.open) this.elements.details.close();
+      this.renderCollectionControls();
+      this.render();
+      // The browser restores the old scroll offset after dispatching popstate.
+      browser.requestAnimationFrame(() => this.scrollToResults());
     });
 
     this.elements.statusPanel.addEventListener('click', (event) => {
@@ -364,7 +414,7 @@ export class CatalogApp {
     this.elements.catalog.setAttribute('aria-busy', 'true');
     this.elements.repositoryGrid.replaceChildren();
     this.elements.resultSummary.textContent = '';
-    this.setLoadMoreVisibility(false);
+    this.elements.pagination.hidden = true;
     this.view.renderLoading(this.elements.statusPanel);
 
     const timeoutId = this.setTimeout(() => controller.abort(), LOAD_TIMEOUT_MS);
@@ -398,9 +448,9 @@ export class CatalogApp {
       this.state.repositories = repositories;
       this.state.status = 'ready';
       this.state.error = null;
-      this.state.visibleCount = PAGE_SIZE;
       this.renderCollectionControls();
       this.render();
+      if (this.state.page > 1) this.scrollToResults();
     } catch (error) {
       if (!this.isCurrentRequest(generation, controller)) {
         return;
@@ -430,7 +480,7 @@ export class CatalogApp {
     this.elements.catalog.removeAttribute('aria-busy');
     this.elements.repositoryGrid.replaceChildren();
     this.elements.resultSummary.textContent = '';
-    this.setLoadMoreVisibility(false);
+    this.elements.pagination.hidden = true;
     this.view.renderError(this.elements.statusPanel, message);
   }
 
@@ -459,11 +509,11 @@ export class CatalogApp {
       language: this.state.language,
     });
     const sorted = sortRepositories(filtered, this.state.sort);
-    const page = paginateRepositories(sorted, this.state.visibleCount);
+    const page = paginateRepositories(sorted, this.state.page);
     return { filtered, sorted, ...page };
   }
 
-  render() {
+  render(push = false) {
     if (this.state.status !== 'ready') {
       return;
     }
@@ -476,13 +526,15 @@ export class CatalogApp {
     ui.languageLabel.textContent = this.state.language || 'Language';
     ui.languageLabel.dataset.active = String(Boolean(this.state.language));
     this.updateBookmarkCount();
-    this.syncUrl();
     this.elements.languageFilter.value = this.state.language;
     ui.sortSelect.value = this.state.sort;
     ui.sortLabel.textContent = ui.sortSelect.selectedOptions[0].textContent;
     ui.sortSelect.title = ui.sortLabel.textContent;
 
     const derived = this.getDerivedRepositories();
+    this.state.page = derived.page;
+    this.pageCount = derived.pageCount;
+    this.syncUrl(push);
     for (const button of ui.quickFilters.querySelectorAll('button')) {
       button.setAttribute('aria-pressed', String(button.dataset.topic === this.topic));
     }
@@ -491,17 +543,18 @@ export class CatalogApp {
     this.finishResultsRender(derived);
   }
 
-  finishResultsRender({ filtered, visible, hasMore }) {
+  finishResultsRender(results) {
+    const { filtered, start, end, page, pageCount } = results;
     this.view.renderSummary(this.elements.resultSummary, {
-      visibleCount: visible.length,
+      start, end,
       filteredCount: filtered.length,
       totalCount: this.state.repositories.length,
     });
     const active = Boolean(this.topic || this.state.query || this.state.language || this.savedOnly);
-    this.elements.resultSummary.className = active ? '' : 'sr-only';
+    this.elements.resultSummary.className = active || page > 1 ? '' : 'sr-only';
     this.elements.resetFilters.hidden = !active;
-    this.elements.progressCount.textContent = visible.length + ' of ' + filtered.length;
-    this.setLoadMoreVisibility(hasMore);
+    this.elements.pagination.hidden = pageCount < 2;
+    if (pageCount > 1) this.view.renderPagination(this.elements, results);
     this.elements.catalog.removeAttribute('aria-busy');
     this.elements.statusPanel.removeAttribute('aria-busy');
 
@@ -516,31 +569,19 @@ export class CatalogApp {
     }
   }
 
-  loadMore() {
-    if (this.state.status !== 'ready') {
-      return;
-    }
+  goToPage(page) {
+    if (this.state.status !== 'ready' || this.searchTimer !== null || !Number.isInteger(page)
+      || page < 1 || page > this.pageCount || page === this.state.page) return false;
+    this.state.page = page;
+    this.render(true);
+    this.scrollToResults();
+    return true;
+  }
 
-    if (this.searchTimer !== null) {
-      this.clearTimeout(this.searchTimer);
-      this.searchTimer = null;
-      this.render();
-      return;
-    }
-    const previousCount = this.state.visibleCount;
-    this.state.visibleCount += PAGE_SIZE;
-    const after = this.getDerivedRepositories();
-    const fragment = this.document.createDocumentFragment();
-
-    for (const repository of after.sorted.slice(previousCount, after.visible.length)) {
-      fragment.append(this.view.createRepositoryCard(repository, { saved: this.bookmarks.has(repository.id) }));
-    }
-    const moveFocus = this.document.activeElement === this.elements.loadMoreButton;
-    this.elements.repositoryGrid.append(fragment);
-    this.finishResultsRender(after);
-    if (moveFocus) {
-      this.elements.repositoryGrid.children[previousCount]?.querySelector('.open-details')?.focus({ preventScroll: true });
-    }
+  scrollToResults() {
+    const grid = this.elements.repositoryGrid;
+    grid.focus({ preventScroll: true });
+    grid.parentElement.scrollIntoView({ block: 'start' });
   }
 
   clearFilters() {
@@ -550,7 +591,7 @@ export class CatalogApp {
     this.topic = '';
     this.state.query = '';
     this.state.language = '';
-    this.state.visibleCount = PAGE_SIZE;
+    this.state.page = 1;
     this.elements.searchInput.value = '';
     this.elements.languageFilter.value = '';
     this.render();

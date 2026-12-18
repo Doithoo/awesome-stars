@@ -10,6 +10,8 @@ Browse Doithoo's GitHub stars in a responsive three-column grid or a compact lis
 
 ## Features
 
+- Browse 24 projects per page. Use the arrow buttons, the left and right arrow keys or the numbered pages. Select an ellipsis on desktop or tap the page indicator on mobile to jump. Changing filters or sorting starts at page 1.
+- Share the current page with its URL. After visiting a later page, open the home page and choose **Resume** to return to the saved page and filters on this device. New stars can shift projects between pages.
 - Press `/` to search names, descriptions, topics, owners and languages. Separate terms with spaces to require all of them.
 - Explore by purpose, then narrow by language. The six collections use keywords in names, descriptions and GitHub topics. They can overlap or miss projects. All repositories remain searchable. Copy the URL to restore these filters, sort order and bookmark mode.
 - Click the chrome star to open a random project from all matching results. Cover art is generated from local designs and repository metadata. It does not show live project screenshots.

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Replaced incremental loading with 24-project pages, shareable links, a local resume shortcut, and keyboard navigation.
 - Replaced the Graphic Signal layout and subsequent pixel landscapes with a responsive gallery featuring illustrated covers, light and dark themes, and a compact list.
 - Split the modular frontend into catalog, controller, and DOM view responsibilities.
 - Reduced payload by removing legacy effects and duplicate implementations.
