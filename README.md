@@ -6,12 +6,14 @@ A searchable, responsive catalog of repositories starred by Doithoo. The public 
 
 ## Overview
 
-This project presents Doithoo's starred GitHub repositories in a Graphic Signal interface. The English UI supports search, language and quick filters, stable sorting, paginated loading, and responsive desktop and mobile layouts. Catalog data updates every six hours.
+Browse Doithoo's GitHub stars in a responsive three-column grid or a compact list. The English UI includes light and dark pixel landscapes. Catalog updates are scheduled every six hours.
 
 ## Features
 
-- Search names, descriptions, topics, owners, and languages.
-- Filter and sort without mutating source data.
+- Press `/` to search names, descriptions, topics, owners and languages. Separate terms with spaces to require all of them.
+- Combine language filters with sorting. Copy the URL to restore the search, language, sort order and bookmark filter.
+- Follow a repository name to GitHub or select the card body for a complete description and all topics. Press `Esc` to dismiss the details.
+- Bookmark repositories for later. Bookmarks, layout and theme stay in this browser and do not change your GitHub stars. Shared links exclude bookmarked IDs. If storage is disabled, preferences last until reload.
 - Accessible loading, empty, error, and retry states.
 - Safe rendering through DOM APIs and an explicit URL policy.
 - Automated catalog generation, CI checks, and GitHub Pages delivery.

@@ -8,11 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Reworked the interface around the responsive Graphic Signal design system.
+- Replaced the Graphic Signal layout with responsive pixel landscapes, a denser repository grid, and a compact list.
 - Split the modular frontend into catalog, controller, and DOM view responsibilities.
 - Reduced payload by removing legacy effects and duplicate implementations.
 
 ### Added
+- Added local bookmarks, saved layout and theme preferences, and links that restore filters.
+- Added keyboard search, full repository details, and fallback initials for missing avatars.
 - Expanded browser coverage for search, filters, sorting, pagination, responsive layout, and error recovery.
 - Added CI and GitHub Pages test gates before data updates and deployment.
 

@@ -94,7 +94,7 @@ test('loads a meaningful catalog without an overlay or console errors', async ({
   await page.goto('/');
 
   await expect(page).toHaveTitle(/Doithoo's Starred Repositories/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText("Doithoo's Starred Repositories");
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Starred repositories');
   await expect(page.locator('.repository-card')).toHaveCount(24);
   await expect(page.locator('#collectionStats')).toHaveText(/\d+ repositories across \d+ languages/);
   await expect(page.locator('#resultSummary')).toHaveText(/Showing 24 of \d+ repositories\./);
@@ -219,7 +219,8 @@ test('loading skeleton geometry is stable and the load-more band stays absent', 
   const columns = await page.locator('.loading-skeleton-grid').evaluate((node) => (
     getComputedStyle(node).gridTemplateColumns.split(' ').length
   ));
-  expect(columns).toBe(page.viewportSize().width > 760 ? 2 : 1);
+  const { width } = page.viewportSize();
+  expect(columns).toBe(width > 1060 ? 3 : width > 760 ? 2 : 1);
 
   releaseResponse();
   await expect(page.locator('.repository-card')).toHaveCount(24);
@@ -288,9 +289,10 @@ test('unsafe URLs and HTML-like content remain inert', async ({ page }) => {
   expect(unsafeAttributes).toEqual([]);
 });
 
-test('keyboard activation preserves focus on the replacement quick filter', async ({ page }) => {
+test('keyboard activation preserves focus when toggling a quick filter', async ({ page }) => {
   await mockData(page, fixture(50));
   await page.goto('/');
+  await page.setViewportSize({ width: 1040, height: 800 });
   const quickFilter = page.locator('.quick-filter[data-language="JavaScript"]');
   await quickFilter.focus();
   await quickFilter.press('Enter');
@@ -366,26 +368,30 @@ test('keyboard order, live updates, and reduced motion remain accessible', async
   await expect(page.locator('.repository-card')).toHaveCount(24);
 
   const search = page.locator('#searchInput');
-  await search.focus();
+  await page.keyboard.press('/');
+  await expect(search).toBeFocused();
+  const mobile = page.viewportSize().width <= 760;
   await page.keyboard.press('Tab');
-  expect(await page.evaluate(() => document.activeElement?.id)).toBe('languageFilter');
-  await page.keyboard.press('Tab');
-  expect(await page.evaluate(() => document.activeElement?.id)).toBe('sortSelect');
-  await page.keyboard.press('Tab');
-  expect(await page.evaluate(() => document.activeElement?.classList.contains('quick-filter'))).toBe(true);
+  await expect(page.locator(mobile ? '#languageFilter' : '#allLanguages')).toBeFocused();
 
   const summary = page.locator('#resultSummary');
   await expect(summary).toHaveAttribute('aria-live', 'polite');
   const initialSummary = await summary.textContent();
-  await page.keyboard.press('Enter');
+  if (mobile) {
+    await page.locator('#languageFilter').selectOption('JavaScript');
+  } else {
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.quick-filter').first()).toBeFocused();
+    await page.keyboard.press('Enter');
+  }
   await expect(page.locator('.quick-filter[data-language="JavaScript"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(summary).not.toHaveText(initialSummary);
-
-  const quickFilterCount = await page.locator('.quick-filter').count();
-  for (let index = 0; index < quickFilterCount; index += 1) {
-    await page.keyboard.press('Tab');
-  }
-  expect(await page.evaluate(() => document.activeElement?.id)).toBe('loadMoreButton');
+  await page.locator('#languageFilter').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#sortSelect')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#gridView')).toBeFocused();
+  await page.locator('#loadMoreButton').focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('.repository-card')).toHaveCount(30);
 
@@ -428,4 +434,108 @@ test('browser semantics match the configured desktop and mobile projects', async
   expect(touchPoints > 0).toBe(expectsMobile);
   expect(Boolean(testInfo.project.use.isMobile)).toBe(expectsMobile);
   expect(Boolean(testInfo.project.use.hasTouch)).toBe(expectsMobile);
+});
+
+test('bookmarks survive reloads and can be removed from the saved collection', async ({ page }) => {
+  await mockData(page, fixture(32));
+  await page.goto('/');
+  const save = page.locator('[data-save="2"]');
+  await save.click();
+  await expect(save).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#savedCount')).toHaveText('1');
+  await page.locator('#bookmarks').click();
+  await expect(page.locator('.repository-card')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('#bookmarks')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.repository-name')).toHaveText('fixture/project-02');
+  await save.click();
+  await expect(page.getByText(/No bookmarks yet/)).toBeVisible();
+  await page.getByRole('button', { name: 'Browse repositories' }).click();
+  await expect(page.locator('.repository-card')).toHaveCount(24);
+  await expect(save).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('filter links restore the search, language and sort, with spaces preserved while typing', async ({ page }) => {
+  await mockData(page, fixture(50));
+  await page.goto('/?lang=Rust&sort=stars&q=fixture&ref=keep');
+  await expect(page.locator('.repository-card')).toHaveCount(5);
+  const input = page.locator('#searchInput');
+  await expect(input).toHaveValue('fixture');
+  await expect(page.locator('#sortSelect')).toHaveValue('stars');
+  await expect(page.locator('#languageFilter')).toHaveValue('Rust');
+  await input.fill('repository ');
+  await expect(page).toHaveURL(/q=repository/);
+  await expect(input).toHaveValue('repository ');
+  await input.pressSequentially('project-11');
+  await expect(page.locator('.repository-name')).toHaveText(['fixture/project-11']);
+  await page.reload();
+  await expect(page.locator('.repository-name')).toHaveText(['fixture/project-11']);
+  await page.locator('#clearQuery').click();
+  await expect(input).toBeFocused();
+  await expect(page.locator('.repository-card')).toHaveCount(5);
+  await page.locator('#resetFilters').click();
+  await expect(page.locator('.repository-card')).toHaveCount(24);
+  expect(Object.fromEntries(new URL(page.url()).searchParams)).toEqual({ sort: 'stars', ref: 'keep' });
+});
+
+test('both layouts expose full details, secure topic links and keyboard dismissal', async ({ page }) => {
+  const description = 'Full repository description with enough words to wrap. '.repeat(7);
+  const topics = ['one', 'two', 'three', 'four'];
+  await mockData(page, [repository(0, { description, topics })]);
+  await page.goto('/');
+  const dialog = page.getByRole('dialog');
+  for (const id of ['gridView', 'listView']) {
+    await page.locator('#' + id).click();
+    const details = page.getByRole('button', { name: 'Details for fixture/project-01' });
+    await details.focus();
+    await details.press('Enter');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.repository-description')).toHaveText(description);
+    await expect(dialog.locator('.repository-topic')).toHaveText(topics);
+    await expect(dialog.locator('.visit-link')).toHaveAttribute('href', 'https://github.com/fixture/project-1');
+    await expect(dialog.locator('.visit-link')).toHaveAttribute('rel', 'noopener noreferrer');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(details).toBeFocused();
+  }
+  await page.locator('#themeToggle').click();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('#listView')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#repositoryGrid')).toHaveAttribute('data-layout', 'list');
+});
+
+test('unavailable storage keeps the session usable and discloses temporary bookmarks', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage disabled'); } });
+  });
+  await mockData(page, fixture(2));
+  await page.goto('/?sort=invalid&lang=absent');
+  await expect(page.locator('.repository-card')).toHaveCount(2);
+  await expect(page.locator('#sortSelect')).toHaveValue('recently-starred');
+  await expect(page.locator('#languageFilter')).toHaveValue('');
+  await page.locator('.save-button').first().click();
+  await expect(page.locator('#storageWarning')).toBeVisible();
+  await page.locator('#bookmarks').click();
+  await expect(page.locator('.repository-card')).toHaveCount(1);
+});
+
+test('long repository names stay inside the grid and list on small screens', async ({ page }) => {
+  const name = 'long-repository-name-'.repeat(5);
+  await mockData(page, [repository(0, {
+    name, full_name: 'fixture/' + name, language: 'Jupyter Notebook', stargazers_count: 90900,
+  })]);
+  await page.goto('/?lang=Jupyter+Notebook&sort=updated');
+  await expect(page.locator('.repository-card')).toHaveCount(1);
+  for (const width of [320, 390, 760, 761, 961, 1061, 1280]) {
+    await page.setViewportSize({ width, height: 780 });
+    for (const id of ['gridView', 'listView']) {
+      await page.locator('#' + id).click();
+      const overflow = await page.evaluate(() => {
+        const card = document.querySelector('.repository-card');
+        return document.documentElement.scrollWidth > innerWidth || card.scrollWidth > card.clientWidth + 1;
+      });
+      expect(overflow, id + ' overflows at ' + width).toBe(false);
+    }
+  }
 });

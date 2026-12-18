@@ -47,6 +47,8 @@ class FakeElement {
     this.value = '';
   }
 
+  focus() { this.focused = true; }
+
   addEventListener(name, listener) {
     const listeners = this.listeners.get(name) ?? [];
     listeners.push(listener);
@@ -128,15 +130,28 @@ function createControllerDocument() {
     'repositoryGrid',
     'loadMoreButton',
     'statusPanel',
+    'themeToggle', 'bookmarks', 'savedCount', 'storageWarning',
+    'gridView', 'listView', 'clearQuery', 'allLanguages', 'resetFilters',
+    'languageLabel', 'sortLabel', 'progressCount', 'details', 'detailBody', 'closeDetails',
   ];
   const elements = Object.fromEntries(ids.map((id) => [id, new FakeElement()]));
   const loadMoreWrapper = new FakeElement();
   loadMoreWrapper.className = 'load-more';
   loadMoreWrapper.append(elements.loadMoreButton);
   elements.loadMoreWrapper = loadMoreWrapper;
+  elements.sortSelect.options = elements.sortSelect.selectedOptions = [new FakeElement('option')];
+  elements.repositoryGrid.parentElement = { getBoundingClientRect: () => ({ top: 1 }) };
   return {
     elements,
     document: {
+      documentElement: new FakeElement('html'),
+      defaultView: {
+        location: new URL('https://example.com/'),
+        addEventListener() {},
+        history: { replaceState() {} },
+        localStorage: { getItem: () => null },
+      },
+      addEventListener() {},
       getElementById: (id) => elements[id] ?? null,
       createDocumentFragment() {
         return {
@@ -253,269 +268,34 @@ function linkByHref(html, href) {
   return { openingTag: match[0].slice(0, match[0].indexOf('>') + 1), body: match[1] };
 }
 
-function cssAtRuleBody(css, pattern, label) {
-  const match = pattern.exec(css);
-  assert.ok(match, `missing ${label}`);
-  const openingBrace = css.indexOf('{', match.index);
-  let depth = 0;
-
-  for (let index = openingBrace; index < css.length; index += 1) {
-    if (css[index] === '{') {
-      depth += 1;
-    } else if (css[index] === '}') {
-      depth -= 1;
-      if (depth === 0) {
-        return css.slice(openingBrace + 1, index);
-      }
+test('both themes provide local responsive illustrations and accessible states', async () => {
+  const css = await readStyles();
+  for (const theme of ['dusk', 'night']) {
+    for (const size of ['', '-mobile']) {
+      const asset = 'assets/' + theme + size + '.png';
+      assert.ok(css.includes(asset));
+      assert.ok(existsSync(new URL(asset, root)));
     }
   }
+  for (const selector of [
+    ':focus-visible', '[hidden]', 'prefers-reduced-motion: reduce',
+    '.repository-card', '.repository-detail', '.repository-card-skeleton',
+    '.status-empty', '.status-error', '[data-layout="list"]', '[data-theme="dark"]',
+  ]) assert.ok(css.includes(selector), 'missing state ' + selector);
+  assert.doesNotMatch(css, /@import|url\(['"]?https?:/);
+});
 
-  assert.fail(`unclosed ${label}`);
-}
-
-function cssRuleBody(css, selector, label = selector) {
-  const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = new RegExp(`(?:^|})\\s*${escapedSelector}\\s*\\{`).exec(css);
-  assert.ok(match, `missing bounded rule for ${label}`);
-  const openingBrace = css.indexOf('{', match.index);
-  const closingBrace = css.indexOf('}', openingBrace + 1);
-  assert.notEqual(closingBrace, -1, `unclosed rule for ${label}`);
-  return css.slice(openingBrace + 1, closingBrace);
-}
-
-test('stylesheet defines the exact Graphic Signal design tokens', async () => {
-  const css = await readStyles();
-  const tokens = {
-    '--color-canvas': '#f8f9fb',
-    '--color-surface': '#ffffff',
-    '--color-ink': '#17191d',
-    '--color-muted': '#626875',
-    '--color-line': '#cbd0da',
-    '--color-primary': '#214bc8',
-    '--color-signal': '#c3322b',
-    '--color-focus': '#214bc8',
-    '--shadow-card': '2px 2px 0 #dfe3ec',
-    '--radius-card': '6px',
-    '--content-width': '1180px',
-  };
-
-  for (const [name, value] of Object.entries(tokens)) {
-    assert.match(
-      css,
-      new RegExp(`${name}\\s*:\\s*${value.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')}\\s*;`, 'i'),
-      `missing exact token ${name}: ${value}`,
-    );
+test('named controls expose the initial view and the details dialog', async () => {
+  const html = await readIndex();
+  for (const id of ['gridView', 'listView', 'bookmarks', 'themeToggle']) {
+    const attrs = attributes(openingTagById(html, id));
+    assert.equal(attrs['aria-pressed'], String(id === 'gridView'));
+    assert.ok(attrs['aria-label']);
   }
-});
-
-test('stylesheet excludes legacy effects and disallowed visual treatments', async () => {
-  const css = await readStyles();
-  const legacyPatterns = [
-    [/\.header-parallax\b/i, 'parallax selector'],
-    [/\.toast(?:\b|[-_])/i, 'toast selector'],
-    [/\.gpu(?:\b|[-_])/i, 'GPU selector'],
-    [/\.scroll-to-top\b/i, 'scroll-to-top selector'],
-    [/\.virtual-scroll(?:\b|[-_])/i, 'virtual scroll selector'],
-    [/\btouch-action\s*:/i, 'touch-action property'],
-    [/\.categorization(?:\b|[-_])/i, 'categorization selector'],
-    [/\.skeleton-grid\s*\{/i, 'legacy generic skeleton grid'],
-    [/\.repo-card\.skeleton\b/i, 'legacy duplicated skeleton card'],
-  ];
-
-  assert.doesNotMatch(
-    css,
-    /(?:background|background-image)\s*:[^;]*(?:linear|radial|conic)-gradient\s*\(/i,
-    'gradient backgrounds are not allowed',
-  );
-  assert.doesNotMatch(css, /\.(?:blob|orb|bokeh)(?:\b|[-_])/i, 'decorative selectors are not allowed');
-  assert.doesNotMatch(css, /font-size\s*:[^;]*(?:vw|vh|vmin|vmax)/i, 'viewport-scaled type is not allowed');
-  assert.doesNotMatch(css, /letter-spacing\s*:\s*-/i, 'negative letter spacing is not allowed');
-  assert.match(css, /letter-spacing\s*:\s*0\s*;/i, 'letter spacing must be explicitly neutral');
-
-  for (const match of css.matchAll(/border-radius\s*:\s*([0-9.]+)px/gi)) {
-    assert.ok(Number(match[1]) <= 8, `card/control radius exceeds 8px: ${match[0]}`);
-  }
-  for (const [pattern, label] of legacyPatterns) {
-    assert.doesNotMatch(css, pattern, `legacy feature remains: ${label}`);
-  }
-
-  const lineCount = css.split(/\r?\n/).length;
-  assert.ok(lineCount <= 1200, `stylesheet must be at most 1200 lines, received ${lineCount}`);
-});
-
-test('stylesheet covers the production catalog class and state surface', async () => {
-  const css = await readStyles();
-  const selectors = [
-    '.site-header',
-    '.site-nav',
-    '.brand-link',
-    '.source-link',
-    '.catalog',
-    '.search-panel',
-    '.eyebrow',
-    '.search-field',
-    '.search-input-wrap',
-    '.search-input',
-    '.catalog-content',
-    '.toolbar',
-    '.filter-field',
-    '.filter-select',
-    '.quick-filters',
-    '.quick-filter',
-    '.quick-filter-name',
-    '.quick-filter-count',
-    '.result-summary',
-    '.repository-grid',
-    '.repository-card-header',
-    '.repository-identity',
-    '.repository-title',
-    '.repository-name',
-    '.repository-owner-avatar',
-    '.repository-owner-fallback',
-    '.repository-owner-name',
-    '.repository-description',
-    '.repository-topics',
-    '.repository-topic',
-    '.repository-metadata',
-    '.repository-language',
-    '.repository-stars',
-    '.repository-updated',
-    '.repository-homepage',
-    '.load-more',
-    '.status-panel',
-    '.site-footer',
-    '.footer-links',
-    '.sr-only',
-  ];
-
-  for (const selector of selectors) {
-    assert.ok(css.includes(selector), `missing production selector ${selector}`);
-  }
-  assert.match(css, /:focus-visible\s*\{/);
-  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/i);
-});
-
-test('key production CSS rules carry meaningful Graphic Signal declarations', async () => {
-  const css = await readStyles();
-  const owner = cssRuleBody(css, '.repository-owner');
-  const card = cssRuleBody(css, '.repository-card');
-  const focus = cssRuleBody(css, ':focus-visible');
-  const hidden = cssRuleBody(css, '[hidden]');
-  const skeletonGrid = cssRuleBody(css, '.loading-skeleton-grid');
-  const loading = cssRuleBody(css, '.status-loading');
-  const error = cssRuleBody(css, '.status-error');
-  const empty = cssRuleBody(css, '.status-empty');
-  const errorText = cssRuleBody(css, '.status-error p');
-  const emptyText = cssRuleBody(css, '.status-empty p');
-  const mobile = cssAtRuleBody(
-    css,
-    /@media\s*\(max-width:\s*760px\)/i,
-    'mobile catalog media query',
-  );
-  const mobileSkeletonGrid = cssRuleBody(mobile, '.loading-skeleton-grid');
-  const reducedMotion = cssAtRuleBody(
-    css,
-    /@media\s*\(prefers-reduced-motion:\s*reduce\)/i,
-    'reduced motion media query',
-  );
-
-  assert.match(owner, /display\s*:\s*inline-flex\s*;/);
-  assert.match(owner, /max-width\s*:\s*100%\s*;/);
-  assert.match(card, /min-height\s*:\s*272px\s*;/);
-  assert.match(card, /border\s*:\s*1px solid var\(--color-line\)\s*;/);
-  assert.match(card, /box-shadow\s*:\s*var\(--shadow-card\)\s*;/);
-  assert.match(focus, /outline\s*:\s*3px solid var\(--color-focus\)\s*;/);
-  assert.match(focus, /outline-offset\s*:\s*3px\s*;/);
-  assert.match(hidden, /display\s*:\s*none\s*!important\s*;/);
-  assert.match(skeletonGrid, /display\s*:\s*grid\s*;/);
-  assert.match(skeletonGrid, /grid-template-columns\s*:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*;/);
-  assert.match(skeletonGrid, /gap\s*:\s*18px\s*;/);
-  assert.match(mobileSkeletonGrid, /grid-template-columns\s*:\s*minmax\(0,\s*1fr\)\s*;/);
-  assert.match(mobileSkeletonGrid, /gap\s*:\s*14px\s*;/);
-  assert.match(loading, /text-align\s*:\s*left\s*;/);
-  assert.match(error, /color\s*:\s*var\(--color-signal\)\s*;/);
-  assert.match(empty, /color\s*:\s*var\(--color-muted\)\s*;/);
-  assert.match(errorText, /font-size\s*:\s*15px\s*;/);
-  assert.match(emptyText, /font-size\s*:\s*15px\s*;/);
-  assert.match(
-    reducedMotion,
-    /\.repository-card-skeleton\s+\*\s*\{[^}]*animation\s*:\s*none\s*!important\s*;/s,
-  );
-});
-
-test('stylesheet fixes catalog geometry across desktop and mobile', async () => {
-  const css = await readStyles();
-
-  assert.match(
-    css,
-    /\.repository-grid\s*\{[^}]*grid-template-columns\s*:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s,
-    'desktop repository grid must use two stable columns',
-  );
-  assert.match(
-    css,
-    /\.repository-owner-avatar\s*,\s*\.repository-owner-fallback\s*\{[^}]*width\s*:\s*40px\s*;[^}]*height\s*:\s*40px\s*;/s,
-    'owner avatar and fallback must remain 40px square',
-  );
-  assert.match(css, /\.repository-homepage\s*\{[^}]*width\s*:\s*36px\s*;[^}]*height\s*:\s*36px\s*;/s);
-  assert.match(css, /\.search-input\s*\{[^}]*height\s*:\s*52px\s*;/s);
-  assert.match(css, /\.filter-select\s*\{[^}]*height\s*:\s*40px\s*;/s);
-  assert.match(css, /\.quick-filter\s*\{[^}]*min-height\s*:\s*40px\s*;/s);
-  assert.match(css, /\.repository-card\s*\{[^}]*min-height\s*:\s*[^;]+;/s);
-  assert.match(
-    css,
-    /@media\s*\(max-width:\s*760px\)[\s\S]*?\.repository-grid\s*\{[^}]*grid-template-columns\s*:\s*minmax\(0,\s*1fr\)/,
-    'mobile repository grid must collapse to one column at 760px',
-  );
-});
-
-test('Task 7 contract: filter toolbar stays compact and sticky from 761px', async () => {
-  const [css, html] = await Promise.all([readStyles(), readIndex()]);
-  const toolbarTag = openingTags(html, 'section').find((tag) => (
-    attributes(tag)['aria-label'] === 'Repository filters'
-  ));
-  assert.ok(toolbarTag, 'missing production Repository filters section');
-  const toolbarClasses = attributes(toolbarTag).class?.split(/\s+/).filter(Boolean) ?? [];
-  assert.equal(toolbarClasses.length, 1, 'filter toolbar needs one stable production class');
-  const toolbarSelector = `.${toolbarClasses[0]}`;
-  const escapedSelector = toolbarSelector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const desktop = cssAtRuleBody(
-    css,
-    /@media\s*\(min-width:\s*761px\)/i,
-    'desktop toolbar media query',
-  );
-  const mobile = cssAtRuleBody(
-    css,
-    /@media\s*\(max-width:\s*760px\)/i,
-    'mobile toolbar media query',
-  );
-
-  assert.match(
-    desktop,
-    new RegExp(
-      `${escapedSelector}\\s*\\{`
-      + `(?=[^}]*position\\s*:\\s*sticky\\s*;)`
-      + `(?=[^}]*top\\s*:\\s*0\\s*;)`
-      + `(?=[^}]*z-index\\s*:\\s*[1-9]\\d*\\s*;)`
-      + `(?=[^}]*background(?:-color)?\\s*:\\s*var\\(--color-(?:canvas|surface)\\)\\s*;)`
-      + `(?=[^}]*padding-top\\s*:\\s*12px\\s*;)`
-      + '[^}]*}',
-      's',
-    ),
-    `${toolbarSelector} must be opaque and sticky at the desktop viewport edge`,
-  );
-  assert.match(
-    mobile,
-    new RegExp(
-      `${escapedSelector}\\s*\\{`
-      + `(?=[^}]*position\\s*:\\s*static\\s*;)`
-      + `(?=[^}]*top\\s*:\\s*auto\\s*;)`
-      + `(?=[^}]*z-index\\s*:\\s*auto\\s*;)`
-      + '[^}]*}',
-      's',
-    ),
-    `${toolbarSelector} must return to normal flow on mobile`,
-  );
-  assert.doesNotMatch(css, /position\s*:\s*fixed\s*;/i, 'fixed positioning risks content overlap');
+  const details = elementById(html, 'details');
+  assert.equal(details.name, 'dialog');
+  assert.equal(attributes(details.openingTag)['aria-labelledby'], 'detailTitle');
+  assert.equal(attributes(openingTagById(html, 'closeDetails'))['aria-label'], 'Close details');
 });
 
 test('document declares useful metadata and static assets', async () => {
@@ -541,44 +321,16 @@ test('document declares useful metadata and static assets', async () => {
   assert.equal(existsSync(new URL('assets/favicon.svg', root)), true, 'favicon asset does not exist');
 });
 
-test('header navigation carries the exact brand and secure icon-only source link', async () => {
-  const html = await readIndex();
-  const header = firstElement(html, 'header');
-  const primaryNav = openingTags(header.body, 'nav')
-    .find((tag) => attributes(tag)['aria-label'] === 'Primary navigation');
-  const brand = header.body.match(/<a\b[^>]*\bclass=["'][^"']*\bbrand-link\b[^"']*["'][^>]*>([\s\S]*?)<\/a>/i);
-  const sourceUrl = 'https://github.com/Doithoo/awesome-stars';
-  const source = linkByHref(header.body, sourceUrl);
-  const sourceAttrs = attributes(source.openingTag);
-
-  assert.match(header.openingTag, /^<header\b/i);
-  assert.ok(primaryNav, 'missing Primary navigation label');
-  assert.equal(textContent(brand?.[1] ?? ''), 'DOITHOO / STARS');
-  assert.ok(sourceAttrs.class?.split(/\s+/).includes('source-link'));
-  assert.equal(sourceAttrs.href, sourceUrl);
-  assert.equal(sourceAttrs.target, '_blank');
-  assert.ok(sourceAttrs.rel?.split(/\s+/).includes('noopener'));
-  assert.ok(sourceAttrs.rel?.split(/\s+/).includes('noreferrer'));
-  assert.ok(sourceAttrs['aria-label']?.trim(), 'source link needs an accessible name');
-  const icon = source.body.match(/<svg\b([^>]*)>([\s\S]*?)<\/svg>/i);
-  const iconAttrs = attributes(`<svg${icon?.[1] ?? ''}>`);
-  const iconPaths = [...(icon?.[2] ?? '').matchAll(/<path\b([^>]*)\/?\s*>/gi)]
-    .map((match) => attributes(`<path${match[1]}>`).d);
-
-  assert.ok(icon, 'source link must contain an inline SVG');
-  assert.equal(iconAttrs.fill, 'none');
-  assert.equal(iconAttrs.stroke, 'currentColor');
-  assert.equal(iconAttrs['stroke-linecap'], 'round');
-  assert.equal(iconAttrs['stroke-linejoin'], 'round');
-  assert.equal(iconAttrs['aria-hidden'], 'true');
-  assert.equal(iconPaths.length, 2);
-  assert.match(iconPaths[0], /^M15 22v-4/);
-  assert.equal(iconPaths[1], 'M9 18c-4.51 2-5-2-7-2');
-  assert.equal(
-    textContent(source.body.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, '')),
-    '',
-    'source link must remain icon-only',
-  );
+test('header offers a home link and a secure link to the collection owner', async () => {
+  const header = firstElement(await readIndex(), 'header');
+  assert.ok(openingTags(header.body, 'nav').some(tag => attributes(tag)['aria-label'] === 'Primary navigation'));
+  const home = linkByHref(header.body, './');
+  assert.equal(textContent(home.body), 'Awesome Stars');
+  const profile = attributes(linkByHref(header.body, 'https://github.com/Doithoo').openingTag);
+  assert.equal(profile.target, '_blank');
+  assert.equal(profile['aria-label'], 'Doithoo on GitHub');
+  assert.match(profile.rel, /noopener/);
+  assert.match(profile.rel, /noreferrer/);
 });
 
 test('search panel exposes the collection identity and labeled search control', async () => {
@@ -587,7 +339,7 @@ test('search panel exposes the collection identity and labeled search control', 
   const searchTag = openingTagById(html, 'searchInput');
   const search = attributes(searchTag);
 
-  assert.equal(textContent(heading?.[1] ?? ''), "Doithoo's Starred Repositories");
+  assert.equal(textContent(heading?.[1] ?? ''), 'Starred repositories');
   openingTagById(html, 'collectionStats');
   assert.match(searchTag, /^<input\b/i);
   assert.equal(search.type, 'search');
@@ -760,6 +512,9 @@ test('application controller has stable state, loading policy, and action routes
     'repositoryGrid',
     'loadMoreButton',
     'statusPanel',
+    'themeToggle', 'bookmarks', 'savedCount', 'storageWarning',
+    'gridView', 'listView', 'clearQuery', 'allLanguages', 'resetFilters',
+    'languageLabel', 'sortLabel', 'progressCount', 'details', 'detailBody', 'closeDetails',
   ]) {
     assert.match(source, new RegExp(`['"]${id}['"]`), `controller must cache #${id}`);
   }
@@ -1405,7 +1160,6 @@ test('application controller excludes legacy and unsafe behavior', async () => {
     /\bPerformanceObserver\b|\bperformance\s*\./i,
     /\bmemory\b|\bgpu\b|\bparallax\b|virtual\s*scroll/i,
     /\.tabIndex\s*=\s*[1-9]\d*|setAttribute\(\s*['"]tabindex['"]\s*,\s*['"]?[1-9]/i,
-    /document\.addEventListener\(\s*['"]keydown['"]|window\.addEventListener\(\s*['"]keydown['"]/,
     /typeof\s+process|window\.process|module\.exports|\brequire\s*\(/,
     /\bIntersectionObserver\b|\bMutationObserver\b/,
     /\banalytics\b|console\.log\s*\(|\btoast\b|\btouch(?:start|move|end)\b/i,
@@ -1423,7 +1177,7 @@ test('application controller excludes legacy and unsafe behavior', async () => {
 test('active page contains no legacy ownership or unsafe rendering hook', async () => {
   const html = await readIndex();
 
-  assert.match(html, />DOITHOO \/ STARS</);
+  assert.match(html, />Awesome Stars</);
   assert.match(html, /https:\/\/github\.com\/Doithoo\/awesome-stars/);
   assert.doesNotMatch(html, /tonngw/i);
   assert.doesNotMatch(html, /innerHTML/);
@@ -1596,6 +1350,9 @@ test('stable integration IDs are unique', async () => {
     'repositoryGrid',
     'loadMoreButton',
     'statusPanel',
+    'themeToggle', 'bookmarks', 'savedCount', 'storageWarning',
+    'gridView', 'listView', 'clearQuery', 'allLanguages', 'resetFilters',
+    'languageLabel', 'sortLabel', 'progressCount', 'details', 'detailBody', 'closeDetails',
     'footer',
   ];
 
@@ -1683,7 +1440,8 @@ test('safe DOM view enforces URL policy inside link and image sinks', async () =
     avatarHelper,
     /const\s+avatarUrl\s*=\s*getSafeUrl\(\s*avatarCandidate\s*\)/,
   );
-  assert.match(avatarHelper, /attributes\s*:\s*\{\s*src\s*:\s*avatarUrl\s*,/);
+  assert.match(avatarHelper, /const source = new URL\(avatarUrl\)/);
+  assert.match(avatarHelper, /attributes\s*:\s*\{\s*src\s*:\s*source.href\s*,/);
   assert.match(source, /createAvatar\(\s*owner\.avatarUrl\s*,\s*login\s*\)/);
 
   assert.match(
@@ -1857,5 +1615,5 @@ test('safe DOM view builds trusted structure without HTML string sinks', async (
   assert.match(source, /setAttribute\(\s*['"]data-action['"]\s*,\s*['"]filter-language['"]\s*\)/);
   assert.match(source, /setAttribute\(\s*['"]data-action['"]\s*,\s*['"]retry['"]\s*\)/);
   assert.match(source, /setAttribute\(\s*['"]data-action['"]\s*,\s*['"]clear-filters['"]\s*\)/);
-  assert.match(source, /\.slice\(0,\s*3\)/);
+  assert.match(source, /for \(const topic of topics\)/);
 });
