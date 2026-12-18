@@ -8,9 +8,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://doithoo.github.io/awesome-stars/">Open catalog ↗</a></strong> &nbsp; · &nbsp;
-  <a href="data.md">Browse by language</a> &nbsp; · &nbsp;
-  <a href="docs/development.md">Developer guide</a> &nbsp; · &nbsp;
+  <strong><a href="https://doithoo.github.io/awesome-stars/">Open site ↗</a></strong> &nbsp;·&nbsp;
+  <a href="data.md">Index</a> &nbsp;·&nbsp;
+  <a href="docs/development.md">Docs</a> &nbsp;·&nbsp;
   <a href="README.zh-CN.md">中文</a>
 </p>
 
@@ -19,12 +19,12 @@
 Explore [Doithoo’s GitHub stars](https://github.com/Doithoo?tab=stars) by topic. Each pick comes with a reading tip, from how a dashboard uses space to how nanoGPT trains a model.
 
 <p align="center">
-  <a href="https://doithoo.github.io/awesome-stars/?collection=interfaces"><img src=".github/artwork/interfaces.webp" width="264" alt="Beautiful Interfaces"></a> &nbsp;
-  <a href="https://doithoo.github.io/awesome-stars/?collection=motion"><img src=".github/artwork/motion.webp" width="264" alt="Motion &amp; Interaction"></a> &nbsp;
-  <a href="https://doithoo.github.io/awesome-stars/?collection=mac"><img src=".github/artwork/mac.webp" width="264" alt="Built for Mac"></a>
-  <a href="https://doithoo.github.io/awesome-stars/?collection=tiny"><img src=".github/artwork/tiny.webp" width="264" alt="Tiny but Brilliant"></a> &nbsp;
-  <a href="https://doithoo.github.io/awesome-stars/?collection=reading"><img src=".github/artwork/reading.webp" width="264" alt="Learn by Reading"></a> &nbsp;
-  <a href="https://doithoo.github.io/awesome-stars/?collection=taste"><img src=".github/artwork/taste.webp" width="264" alt="AI with Taste"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=interfaces"><img src=".github/artwork/interfaces.webp" width="272" alt="Beautiful Interfaces"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=motion"><img src=".github/artwork/motion.webp" width="272" alt="Motion &amp; Interaction"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=mac"><img src=".github/artwork/mac.webp" width="272" alt="Built for Mac"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=tiny"><img src=".github/artwork/tiny.webp" width="272" alt="Tiny but Brilliant"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=reading"><img src=".github/artwork/reading.webp" width="272" alt="Learn by Reading"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=taste"><img src=".github/artwork/taste.webp" width="272" alt="AI with Taste"></a>
 </p>
 
 ## Explore the catalog

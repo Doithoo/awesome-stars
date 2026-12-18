@@ -8,9 +8,9 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://doithoo.github.io/awesome-stars/">浏览全部项目 ↗</a></strong> &nbsp; · &nbsp;
-  <a href="data.md">按语言查找</a> &nbsp; · &nbsp;
-  <a href="docs/development.zh-CN.md">开发指南</a> &nbsp; · &nbsp;
+  <strong><a href="https://doithoo.github.io/awesome-stars/">浏览网站 ↗</a></strong> &nbsp;·&nbsp;
+  <a href="data.md">语言索引</a> &nbsp;·&nbsp;
+  <a href="docs/development.zh-CN.md">开发指南</a> &nbsp;·&nbsp;
   <a href="README.md">English</a>
 </p>
 
@@ -19,12 +19,12 @@
 从 [Doithoo](https://github.com/Doithoo?tab=stars) 的 GitHub 收藏里找灵感。每个项目都附有阅读提示，从仪表盘的留白到 nanoGPT 的训练循环，选一个感兴趣的细节开始。
 
 <p align="center">
-  <a href="https://doithoo.github.io/awesome-stars/?collection=interfaces"><img src=".github/artwork/interfaces.webp" width="264" alt="界面与排版"></a> &nbsp;
-  <a href="https://doithoo.github.io/awesome-stars/?collection=motion"><img src=".github/artwork/motion.webp" width="264" alt="动效与交互"></a> &nbsp;
-  <a href="https://doithoo.github.io/awesome-stars/?collection=mac"><img src=".github/artwork/mac.webp" width="264" alt="Mac 原生应用"></a>
-  <a href="https://doithoo.github.io/awesome-stars/?collection=tiny"><img src=".github/artwork/tiny.webp" width="264" alt="小而巧的工具"></a> &nbsp;
-  <a href="https://doithoo.github.io/awesome-stars/?collection=reading"><img src=".github/artwork/reading.webp" width="264" alt="读源码学实现"></a> &nbsp;
-  <a href="https://doithoo.github.io/awesome-stars/?collection=taste"><img src=".github/artwork/taste.webp" width="264" alt="AI 产品设计"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=interfaces"><img src=".github/artwork/interfaces.webp" width="272" alt="界面与排版"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=motion"><img src=".github/artwork/motion.webp" width="272" alt="动效与交互"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=mac"><img src=".github/artwork/mac.webp" width="272" alt="Mac 原生应用"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=tiny"><img src=".github/artwork/tiny.webp" width="272" alt="小而巧的工具"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=reading"><img src=".github/artwork/reading.webp" width="272" alt="读源码学实现"></a>
+  <a href="https://doithoo.github.io/awesome-stars/?collection=taste"><img src=".github/artwork/taste.webp" width="272" alt="AI 产品设计"></a>
 </p>
 
 ## 浏览与搜索
