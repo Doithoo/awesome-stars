@@ -1,10 +1,18 @@
 # Awesome Stars
 
-**830 projects** starred by [Doithoo](https://github.com/Doithoo) · [Search the catalog](https://doithoo.github.io/awesome-stars/)
+**831 projects** starred by [Doithoo](https://github.com/Doithoo) · [Search the catalog](https://doithoo.github.io/awesome-stars/)
 
 ## Languages
 
-[Astro](#astro) (1) · [C](#c-1) (7) · [C#](#c) (5) · [C++](#c-2) (11) · [CSS](#css) (1) · [Dart](#dart) (4) · [Go](#go) (30) · [HTML](#html) (14) · [Java](#java) (9) · [JavaScript](#javascript) (73) · [Jupyter Notebook](#jupyter-notebook) (18) · [Kotlin](#kotlin) (9) · [Less](#less) (1) · [LLVM](#llvm) (1) · [Markdown](#markdown) (2) · [MATLAB](#matlab) (1) · [MDX](#mdx) (3) · [miscellaneous](#miscellaneous) (75) · [Objective-C](#objective-c) (3) · [Odin](#odin) (1) · [PHP](#php) (2) · [PowerShell](#powershell) (1) · [Python](#python) (212) · [Rust](#rust) (55) · [Scala](#scala) (1) · [Shell](#shell) (13) · [Swift](#swift) (58) · [TeX](#tex) (3) · [TypeScript](#typescript) (212) · [Vue](#vue) (2) · [Zig](#zig) (2)
+[Astro](#astro) (1) · [C](#c-1) (7) · [C#](#c) (5) · [C++](#c-2) (11) · [CSS](#css) (2) · [Dart](#dart) (4) · [Go](#go) (30) · [HTML](#html) (14) · [Java](#java) (9) · [JavaScript](#javascript) (73) · [Jupyter Notebook](#jupyter-notebook) (18) · [Kotlin](#kotlin) (9) · [Less](#less) (1) · [LLVM](#llvm) (1) · [Markdown](#markdown) (2) · [MATLAB](#matlab) (1) · [MDX](#mdx) (3) · [miscellaneous](#miscellaneous) (75) · [Objective-C](#objective-c) (3) · [Odin](#odin) (1) · [PHP](#php) (2) · [PowerShell](#powershell) (1) · [Python](#python) (212) · [Rust](#rust) (55) · [Scala](#scala) (1) · [Shell](#shell) (13) · [Swift](#swift) (58) · [TeX](#tex) (3) · [TypeScript](#typescript) (212) · [Vue](#vue) (2) · [Zig](#zig) (2)
+
+## CSS
+
+* [gradetwo/shoujin](https://github.com/gradetwo/shoujin) - 宣和瘦金 Xuanhe Shoujin — 宋徽宗瘦金體統一骨架五字重開源中文字庫，簡繁雙標 100% 覆蓋（GB2312 + Big5 一級），54,440 字形
+
+* [adamholter/hive-mind-landing-page](https://github.com/adamholter/hive-mind-landing-page) - CHORUS Hive Mind landing page — source, prompts, frontend skills, generated design reference, and sanitized Codex build trace
+
+[↑ Languages](#languages)
 
 ## Rust
 
@@ -1304,7 +1312,7 @@
 
 * [larksuite/cli](https://github.com/larksuite/cli) - The official Lark/飞书 CLI tool, maintained by the larksuite team — built for humans and AI Agents. Covers core business domains including Messenger, Docs, Base, Sheets, Calendar, Mail, Tasks, Meetings, and more, with 200+ commands and 20+ AI Agent Skills.
 
-* [ArvinLovegood/go-stock](https://github.com/ArvinLovegood/go-stock) - 🦄🦄🦄AI赋能股票分析：AI加持的股票分析/选股工具。股票行情获取，AI热点资讯分析，AI资金/财务分析，涨跌报警推送。支持A股，港股，美股。支持市场整体/个股情绪分析，AI辅助选股等。数据全部保留在本地。支持DeepSeek，OpenAI， Ollama，LMStudio，AnythingLLM，硅基流动，火山方舟，阿里云百炼等平台或模型。
+* [ArvinLovegood/go-stock](https://github.com/ArvinLovegood/go-stock) - 🦄 基于大语言模型的桌面智能分析工作台：A股/港股/美股/ETF/合约行情与专业 K 线分析，AI 智能体深度研究、每日复盘与盘前策略、15 路买卖点信号监控与预警推送、提示词回测，本地 REST + MCP 接入，数据全部保留在本地。支持 DeepSeek、Gemini、GLM、Kimi、Ollama 等主流模型与平台。
 
 * [Wei-Shaw/sub2api](https://github.com/Wei-Shaw/sub2api) - Sub2API 一站式开源中转服务，让 Claude、Openai 、Gemini、Grok订阅统一接入，支持拼车共享，更高效分摊成本，原生工具无缝使用。
 
@@ -1631,12 +1639,6 @@
 * [lightpanda-io/browser](https://github.com/lightpanda-io/browser) - Lightpanda: the headless browser designed for AI and automation
 
 * [ghostty-org/ghostty](https://github.com/ghostty-org/ghostty) - 👻 Ghostty is a fast, feature-rich, and cross-platform terminal emulator that uses platform-native UI and GPU acceleration.
-
-[↑ Languages](#languages)
-
-## CSS
-
-* [adamholter/hive-mind-landing-page](https://github.com/adamholter/hive-mind-landing-page) - CHORUS Hive Mind landing page — source, prompts, frontend skills, generated design reference, and sanitized Codex build trace
 
 [↑ Languages](#languages)
 
