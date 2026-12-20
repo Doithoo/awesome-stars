@@ -4,7 +4,7 @@
 
 ## Languages
 
-[Astro](#astro) (1) · [C](#c-1) (7) · [C#](#c) (5) · [C++](#c-2) (11) · [CSS](#css) (2) · [Dart](#dart) (4) · [Go](#go) (30) · [HTML](#html) (14) · [Java](#java) (9) · [JavaScript](#javascript) (73) · [Jupyter Notebook](#jupyter-notebook) (18) · [Kotlin](#kotlin) (9) · [Less](#less) (1) · [LLVM](#llvm) (1) · [Markdown](#markdown) (2) · [MATLAB](#matlab) (1) · [MDX](#mdx) (3) · [miscellaneous](#miscellaneous) (75) · [Objective-C](#objective-c) (3) · [Odin](#odin) (1) · [PHP](#php) (2) · [PowerShell](#powershell) (1) · [Python](#python) (212) · [Rust](#rust) (55) · [Scala](#scala) (1) · [Shell](#shell) (13) · [Swift](#swift) (58) · [TeX](#tex) (3) · [TypeScript](#typescript) (212) · [Vue](#vue) (2) · [Zig](#zig) (2)
+[Astro](#astro) (1) · [C](#c-1) (7) · [C#](#c) (5) · [C++](#c-2) (11) · [CSS](#css) (2) · [Dart](#dart) (4) · [Go](#go) (30) · [HTML](#html) (14) · [Java](#java) (9) · [JavaScript](#javascript) (73) · [Jupyter Notebook](#jupyter-notebook) (18) · [Kotlin](#kotlin) (8) · [Less](#less) (1) · [LLVM](#llvm) (1) · [Markdown](#markdown) (2) · [MATLAB](#matlab) (1) · [MDX](#mdx) (3) · [miscellaneous](#miscellaneous) (75) · [Objective-C](#objective-c) (3) · [Odin](#odin) (1) · [PHP](#php) (2) · [PowerShell](#powershell) (1) · [Python](#python) (212) · [Rust](#rust) (56) · [Scala](#scala) (1) · [Shell](#shell) (13) · [Swift](#swift) (58) · [TeX](#tex) (3) · [TypeScript](#typescript) (212) · [Vue](#vue) (2) · [Zig](#zig) (2)
 
 ## CSS
 
@@ -61,6 +61,8 @@
 * [yologdev/yoyo-evolve](https://github.com/yologdev/yoyo-evolve) - A coding agent that evolves its own source, in public — 200 lines of Rust on day one, every commit since agent-written and tests-gated.
 
 * [t8y2/dbx](https://github.com/t8y2/dbx) - lightweight cross-platform database client for 100+ databases, including MySQL, PostgreSQL, SQLite, Redis, MongoDB, DuckDB, SQL Server, and Dameng. Built-in AI, MCP Server, CLI, desktop and Docker. | 轻量级跨平台数据库管理工具，支持 MySQL、PostgreSQL、SQLite、Redis、MongoDB、达梦等 100+ 数据库，提供桌面端、Docker、CLI、内置 AI 助手和 MCP。
+
+* [CrossPaste/crosspaste-desktop](https://github.com/CrossPaste/crosspaste-desktop) - Cross-device clipboard sync for macOS, Windows & Linux — end-to-end encrypted, LAN-only, no cloud. OCR, CLI and MCP server built in.
 
 * [cjpais/Handy](https://github.com/cjpais/Handy) - A free, open source, and extensible speech-to-text application that works completely offline.
 
@@ -928,7 +930,7 @@
 
 * [aidenybai/react-grab](https://github.com/aidenybai/react-grab) - Copy any UI element for your agent
 
-* [eigent-ai/eigent](https://github.com/eigent-ai/eigent) - Eigent Desktop: The Open-Source and Free Alternative to Claude Cowork
+* [eigent-ai/eigent](https://github.com/eigent-ai/eigent) - Eigent: The Open Source and Free Alternative to Claude Cowork
 
 * [buxuku/SmartSub](https://github.com/buxuku/SmartSub) - 视频转字幕、字幕翻译、AI 配音与声音克隆、字幕烧录——免费开源的一站式桌面工具。基于 Whisper / FunASR 等本地模型离线语音转文字，批量处理 + 全平台 GPU 加速，跨 Windows / macOS / Linux。Free, open-source desktop app to generate, translate, dub & burn video subtitles — local Whisper speech-to-text, AI dubbing & voice cloning, offline, GPU-accelerated.
 
@@ -1353,8 +1355,6 @@
 ## Kotlin
 
 * [wangzan101/Mika](https://github.com/wangzan101/Mika) - An on-device AI agent for Android that operates apps and the web to get things done for you.
-
-* [CrossPaste/crosspaste-desktop](https://github.com/CrossPaste/crosspaste-desktop) - Cross-device clipboard sync for macOS, Windows & Linux — end-to-end encrypted, LAN-only, no cloud. OCR, CLI and MCP server built in.
 
 * [komi-store/komi-store](https://github.com/komi-store/komi-store) - 🩵 A free, open-source app store for developers' releases on GitHub, Codeberg & Forgejo — browse, discover, and install apps with one click. Formerly GitHub Store.
 
